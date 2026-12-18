@@ -55,7 +55,8 @@ jobs:
           # Mark every file as downloaded from the internet, like a browser + Extract All does
           Get-ChildItem $t -Recurse -File | ForEach-Object { Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
           $res = "$env:RUNNER_TEMP\smoke.txt"; Remove-Item $res -ErrorAction SilentlyContinue
-          $env:TRUNKTOOL_SMOKE = $res
+          New-Item -ItemType Directory C:\ProgramData\TrunkTool -Force | Out-Null
+          Set-Content C:\ProgramData\TrunkTool\smoke.request $res
           # Detached, so a stuck app can't hold the step open
           $null = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "`"$t\Trunk Tool\Trunk Tool.exe`""; CurrentDirectory = "$t\Trunk Tool" }
           for ($i = 0; $i -lt 120 -and -not (Test-Path $res); $i++) { Start-Sleep 1 }

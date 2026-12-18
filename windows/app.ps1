@@ -12,6 +12,7 @@ $DataDir = "C:\ProgramData\TrunkTool"
 $AppLog  = "$DataDir\app.log"
 $Smoke   = $env:TRUNKTOOL_SMOKE   # release test: write the result here and close
 New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
+if (-not $Smoke -and (Test-Path "$DataDir\smoke.request")) { $Smoke = (Get-Content "$DataDir\smoke.request" -Raw).Trim(); Remove-Item "$DataDir\smoke.request" -Force }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
