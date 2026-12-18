@@ -9,11 +9,24 @@
 $ErrorActionPreference = "Stop"
 $Here    = $PSScriptRoot
 $DataDir = "C:\ProgramData\TrunkTool"
+$AppLog  = "$DataDir\app.log"
+$Smoke   = $env:TRUNKTOOL_SMOKE   # release test: write the result here and close
 New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-function Show-Error($text) { [void][System.Windows.Forms.MessageBox]::Show($text, "Trunk Tool", "OK", "Error") }
+function Write-AppLog($m) { try { Add-Content -Path $AppLog -Value "$(Get-Date -Format s)  $m" } catch { } }
+function Show-Error($text) {
+ Write-AppLog "ERROR $text"
+ if ($Smoke) { Set-Content $Smoke "FAIL $text"; return }
+ [void][System.Windows.Forms.MessageBox]::Show($text, "Trunk Tool", "OK", "Error")
+}
+# Any error while starting is shown instead of the window silently not opening
+trap { Show-Error "Trunk Tool could not start:`n`n$($_.Exception.Message)`n`n(at line $($_.InvocationInfo.ScriptLineNumber))`n`nLog: $AppLog"; exit 1 }
+Write-AppLog "Starting from $Here"
+
+# Files from a downloaded zip are marked 'from the internet' and .NET won't load the DLLs - clear the mark
+Get-ChildItem -Path (Split-Path $Here) -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
 
 # Must run as Administrator (network changes)
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -96,13 +109,33 @@ function On-Message($raw) {
 
 $wv.Add_CoreWebView2InitializationCompleted({
  param($sender, $e)
+ try {
  if (-not $e.IsSuccess) { Show-Error "WebView2 could not start: $($e.InitializationException.Message)"; $form.Close(); return }
  $wv.CoreWebView2.Settings.AreDevToolsEnabled = $false
  $wv.CoreWebView2.Settings.IsStatusBarEnabled = $false
  $wv.CoreWebView2.Settings.AreDefaultContextMenusEnabled = $false
- $wv.CoreWebView2.Add_WebMessageReceived({ param($s, $a) try { On-Message ($a.TryGetWebMessageAsString()) } catch { } })
+ $wv.CoreWebView2.Add_WebMessageReceived({ param($s, $a) try { On-Message ($a.TryGetWebMessageAsString()) } catch { Write-AppLog "Message error: $($_.Exception.Message)" } })
  $html = Get-Content "$Here\ui.html" -Raw -Encoding UTF8
+ if ($Smoke) { $wv.CoreWebView2.Add_NavigationCompleted({ $script:navDone = $true }) }
  $wv.CoreWebView2.NavigateToString($html)
+ Write-AppLog "Window ready"
+ } catch { Show-Error "Trunk Tool could not open its window:`n`n$($_.Exception.Message)"; $form.Close() }
 })
+
+# Release test: once the page has loaded and asked the engine for the shows, report what it sees and close
+if ($Smoke) {
+ $script:navDone = $false; $script:smokeTask = $null; $script:smokeStart = Get-Date
+ $st = New-Object System.Windows.Forms.Timer; $st.Interval = 500
+ $st.Add_Tick({
+  if ((Get-Date) - $script:smokeStart -gt [TimeSpan]::FromSeconds(90)) { Set-Content $Smoke "FAIL timeout (page loaded: $script:navDone)"; $form.Close(); return }
+  if (-not $script:navDone) { return }
+  if (-not $script:smokeTask) { $script:smokeTask = $wv.CoreWebView2.ExecuteScriptAsync("JSON.stringify({shows:S.shows.length,adapters:S.adapters.length,version:S.version,prefs:!!document.getElementById('prefsPage')})"); return }
+  if (-not $script:smokeTask.IsCompleted) { return }
+  $r = $script:smokeTask.Result | ConvertFrom-Json | ConvertFrom-Json
+  if ($r.shows -gt 0) { Set-Content $Smoke "OK shows=$($r.shows) adapters=$($r.adapters) version=$($r.version) prefs=$($r.prefs)"; $form.Close() }
+  else { $script:smokeTask = $null }
+ })
+ $st.Start()
+}
 $form.Add_Shown({ [void]$wv.EnsureCoreWebView2Async($null) })
 [void][System.Windows.Forms.Application]::Run($form)

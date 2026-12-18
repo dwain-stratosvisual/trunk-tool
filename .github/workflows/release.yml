@@ -46,6 +46,22 @@ jobs:
           Install-Module ps2exe -Scope CurrentUser -Force
           Invoke-PS2EXE windows\launcher.ps1 "$d\Trunk Tool.exe" -noConsole -requireAdmin -iconFile icon\icon.ico -title "Trunk Tool" -product "Trunk Tool" -version "$V.0"
           Compress-Archive "out\Trunk Tool" "out\TrunkTool-Windows-$V.zip"
+      - name: Test - open the downloaded app like a user would
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem out\TrunkTool-Windows-*.zip | Select-Object -First 1
+          $t = "$env:RUNNER_TEMP\usertest"; Expand-Archive $zip.FullName $t -Force
+          # Mark every file as downloaded from the internet, like a browser + Extract All does
+          Get-ChildItem $t -Recurse -File | ForEach-Object { Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
+          $res = "$env:RUNNER_TEMP\smoke.txt"; Remove-Item $res -ErrorAction SilentlyContinue
+          $env:TRUNKTOOL_SMOKE = $res
+          Start-Process "$t\Trunk Tool\Trunk Tool.exe"
+          for ($i = 0; $i -lt 120 -and -not (Test-Path $res); $i++) { Start-Sleep 1 }
+          Write-Host "--- app.log"; Get-Content C:\ProgramData\TrunkTool\app.log -ErrorAction SilentlyContinue
+          Write-Host "--- engine log"; Get-Content C:\ProgramData\TrunkTool\trunktool.log -ErrorAction SilentlyContinue
+          $r = Get-Content $res -ErrorAction SilentlyContinue
+          Write-Host "--- result: $r"
+          if ("$r" -notlike "OK*") { throw "The Windows app did not open: $r" }
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: out/TrunkTool-Windows-*.zip }
   release:
