@@ -67,7 +67,7 @@ jobs:
           if ($LASTEXITCODE) { throw "Installer build failed" }
       - name: Test - open the downloaded zip and the installed app
         shell: pwsh
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: |
           function Test-App($exe, $what) {
             $res = "$env:RUNNER_TEMP\smoke.txt"; Remove-Item $res -ErrorAction SilentlyContinue
@@ -87,16 +87,17 @@ jobs:
           Get-ChildItem $t -Recurse -File | ForEach-Object { Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
           Test-App "$t\Trunk Tool\Trunk Tool.exe" "Windows zip test"
           # 2. The installer: install silently, open the installed app, check the Start menu entry, uninstall
-          $setup = "out\TrunkTool-Setup-$env:V.exe"
-          Set-Content -Path $setup -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
-          Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+          # (no 'downloaded' mark here: that makes Windows ask "Run?" - a person clicks it, a build machine can't)
+          $setup = (Resolve-Path "out\TrunkTool-Setup-$env:V.exe").Path
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$env:RUNNER_TEMP\setup.log`"" -PassThru
+          if (-not $p.WaitForExit(180000)) { Write-Host "::error title=Windows installer test::Installer did not finish in 3 minutes"; exit 1 }
           $exe = "$env:ProgramFiles\Trunk Tool\Trunk Tool.exe"
           if (-not (Test-Path $exe)) { Write-Host "::error title=Windows installer test::Not installed to $exe"; exit 1 }
           if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Trunk Tool.lnk")) { Write-Host "::error title=Windows installer test::No Start menu entry"; exit 1 }
           Test-App $exe "Windows installer test"
-          Start-Process "$env:ProgramFiles\Trunk Tool\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
-          Start-Sleep 3
-          if (Test-Path $exe) { Write-Host "::error title=Windows uninstall test::Still installed"; exit 1 }
+          $null = Start-Process "$env:ProgramFiles\Trunk Tool\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -PassThru
+          for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep 2 }   # the uninstaller restarts itself from a temp copy
+          if (Test-Path $exe) { Write-Host "::error title=Windows uninstall test::Still installed after 2 minutes"; exit 1 }
           Write-Host "::notice title=Windows uninstall test::Uninstalled cleanly"
       - uses: softprops/action-gh-release@v2
         with:
