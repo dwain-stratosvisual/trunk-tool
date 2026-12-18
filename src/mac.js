@@ -65,11 +65,31 @@ var SH_HELPERS = [
   'vlan_dev() { networksetup -listVLANs | awk -v n="$1" \'/User Defined Name:/{sub(/.*Name: /,""); c=($0==n)} c && /Port\\):/{print $NF; exit}\'; }',
   'remove_tags() { networksetup -listVLANs | awk \'/User Defined Name:/{sub(/.*Name: /,""); n=$0} /Parent Device:/{p=$NF} /^Tag:/{print n"|"p"|"$NF}\' | sort -u | while IFS="|" read -r n p t; do case " $1 " in *" $t "*) echo "Removing VLAN $t ($n on $p)"; networksetup -deleteVLAN "$n" "$p" "$t";; esac; done; }'
 ].join('\n');
-function runAdmin(script) {
-  var f = '/tmp/trunktool_' + Date.now() + '.sh';
-  writeText(f, '#!/bin/bash\n' + SH_HELPERS + '\n' + script + '\n');
-  try { return { ok: true, text: app.doShellScript('/bin/bash ' + q(f) + ' 2>&1; rm -f ' + q(f), { administratorPrivileges: true, withPrompt: 'Trunk Tool wants to change your network settings.' }).replace(/\r/g, '\n') }; }
-  catch (e) { sh('rm -f ' + q(f)); return { ok: false, text: 'Cancelled or failed: ' + e.message, error: /cancel/i.test(e.message) ? 'Cancelled' : 'Failed - see Activity' }; }
+// Background admin job: asks for the password, then runs while the window reads its progress
+var JOBS = {}, jobSeq = 0;
+function startAdminJob(script, finish) {
+  var id = 'j' + Date.now() + '_' + (++jobSeq);
+  var f = '/tmp/trunktool_' + id + '.sh', log = '/tmp/trunktool_' + id + '.log';
+  writeText(f, '#!/bin/bash\n' + SH_HELPERS + '\ntrap \'echo "@@DONE $?"\' EXIT\n' + script + '\n');
+  writeText(log, '');   // owned by you, so it can be cleaned up afterwards
+  try { app.doShellScript('/bin/bash ' + q(f) + ' >> ' + q(log) + ' 2>&1 &', { administratorPrivileges: true, withPrompt: 'Trunk Tool wants to change your network settings.' }); }
+  catch (e) { sh('rm -f ' + q(f) + ' ' + q(log)); return { ok: false, text: 'Cancelled or failed: ' + e.message, error: /cancel/i.test(e.message) ? 'Cancelled' : 'Failed - see Activity' }; }
+  JOBS[id] = { script: f, log: log, finish: finish, started: Date.now() };
+  return { job: id };
+}
+function jobStatus(id) {
+  var j = JOBS[id]; if (!j) return { done: true, ok: false, error: 'That job is gone' };
+  var lines = (readText(j.log) || '').split('\n'), pct = 0, step = '', text = [], done = null;
+  lines.forEach(function (l) {
+    var m = /^@@P (\d+) (.*)$/.exec(l); if (m) { pct = +m[1]; step = m[2]; return; }
+    m = /^@@DONE (\d+)/.exec(l); if (m) { done = +m[1]; return; }
+    if (l.trim()) text.push(l);
+  });
+  if (done === null && Date.now() - j.started < 5 * 60 * 1000) return { done: false, pct: pct, step: step };
+  delete JOBS[id]; sh('rm -f ' + q(j.script) + ' ' + q(j.log));
+  var ok = done === 0, r = { done: true, ok: ok, text: text.join('\n') || (ok ? '' : 'Timed out'), error: ok ? null : 'Failed - see Activity' };
+  var s2 = j.finish(ok); if (s2) r.settings = s2;
+  return r;
 }
 
 // ---------- settings ----------
@@ -81,9 +101,10 @@ function clean(t) { return String(t).replace(/["$`\\]/g, ''); }
 function trunk(s) {
   var tagged = s.networks.filter(function (n) { return +n.vlan > 0; });
   var tags = tagged.map(function (n) { return +n.vlan; });
-  var L = ['remove_tags ' + q((s.lastTags || []).concat(tags).join(' '))];
+  var L = ['echo "@@P 6 Removing old VLANs"', 'remove_tags ' + q((s.lastTags || []).concat(tags).join(' '))], k = 0;
   tagged.forEach(function (n) {
     var name = (n.name && n.name !== '-') ? n.name : (n.label || 'VLAN ' + n.vlan);
+    k++; L.push('echo "@@P ' + Math.round(15 + 70 * k / tagged.length) + ' VLAN ' + n.vlan + ' ' + clean(n.label || name) + ' - ' + (n.ip || 'no IP') + '"');
     L.push('echo "VLAN ' + n.vlan + '  ' + clean(name) + '  ->  ' + (n.ip || 'no IP') + '"');
     L.push('networksetup -createVLAN ' + q(name) + ' ' + q(s.adapter) + ' ' + (+n.vlan));
     L.push('d=$(vlan_dev ' + q(name) + '); svc=$(svc_for_dev "$d")');
@@ -92,26 +113,28 @@ function trunk(s) {
     L.push(n.ip ? 'networksetup -setmanual "$svc" ' + q(n.ip) + ' 255.255.255.0' : 'networksetup -setv4off "$svc"');
   });
   var u = s.networks.filter(function (n) { return +n.vlan === 0; })[0];
-  L.push('base=$(svc_for_dev ' + q(s.adapter) + ')');
+  L.push('echo "@@P 90 Untagged network"', 'base=$(svc_for_dev ' + q(s.adapter) + ')');
   if (u) {
     if (u.name && u.name !== '-') L.push('[ -n "$base" ] && [ "$base" != ' + q(u.name) + ' ] && networksetup -renamenetworkservice "$base" ' + q(u.name) + ' && base=' + q(u.name));
     L.push('echo "Untagged  ' + clean(u.name || '') + '  ->  ' + (u.ip || 'no IP') + '"');
     L.push(u.ip ? '[ -n "$base" ] && networksetup -setmanual "$base" ' + q(u.ip) + ' 255.255.255.0' : '[ -n "$base" ] && networksetup -setv4off "$base"');
   } else L.push('[ -n "$base" ] && networksetup -setv4off "$base"');
-  L.push('sleep 2; echo "Trunk is on."');
-  var r = runAdmin(L.join('\n'));
-  if (r.ok) { s.lastTags = tags; s.mode = 'Trunk'; }
-  saveSettings(s); r.settings = s; return r;
+  L.push('echo "@@P 96 Waiting for the network"', 'sleep 2', 'echo "@@P 100 Trunk is on"', 'echo "Trunk is on."');
+  var r = startAdminJob(L.join('\n'), function (ok) { if (ok) { s.lastTags = tags; s.mode = 'Trunk'; } saveSettings(s); return s; });
+  if (!r.job) { saveSettings(s); r.settings = s; }
+  return r;
 }
 function normal(s) {
   var tags = (s.lastTags || []).concat((s.networks || []).filter(function (n) { return +n.vlan > 0; }).map(function (n) { return +n.vlan; }));
   var port = s.adapterPortName || String(s.adapterPort || '').replace(/ \(en\d+\)$/, '');
-  var r = runAdmin(['remove_tags ' + q(tags.join(' ')),
-    'base=$(svc_for_dev ' + q(s.adapter) + ')',
+  var r = startAdminJob(['echo "@@P 15 Removing the VLANs"', 'remove_tags ' + q(tags.join(' ')),
+    'echo "@@P 65 Restoring the adapter name"', 'base=$(svc_for_dev ' + q(s.adapter) + ')',
     '[ -n "$base" ] && [ -n ' + q(port) + ' ] && [ "$base" != ' + q(port) + ' ] && networksetup -renamenetworkservice "$base" ' + q(port) + ' && base=' + q(port),
-    '[ -n "$base" ] && networksetup -setdhcp "$base" && echo "$base is a normal adapter again (DHCP)."'].join('\n'));
-  if (r.ok) s.mode = 'Normal';
-  saveSettings(s); r.settings = s; return r;
+    'echo "@@P 85 Switching to DHCP"',
+    '[ -n "$base" ] && networksetup -setdhcp "$base" && echo "$base is a normal adapter again (DHCP)."',
+    'echo "@@P 100 Back to a normal adapter"', 'true'].join('\n'), function (ok) { if (ok) s.mode = 'Normal'; saveSettings(s); return s; });
+  if (!r.job) { saveSettings(s); r.settings = s; }
+  return r;
 }
 function status(s) {
   if (!s.adapter) return 'Pick an adapter first.';
@@ -154,6 +177,7 @@ function handle(msg) {
       var name = safeFile(src.split('/').pop()); mkdirs(SHOWS_DIR); writeText(SHOWS_DIR + '/' + name, JSON.stringify(o, null, 2));
       return { shows: loadShows(), file: name, text: 'Imported ' + name };
     }
+    case 'jobStatus': return jobStatus(d.job);
     case 'savePrefs': { var sp = loadSettings(); sp.prefs = d.prefs; saveSettings(sp); return { ok: true }; }
     case 'openFolder': mkdirs(SHOWS_DIR); sh('open ' + q(SHOWS_DIR)); return {};
   }

@@ -31,23 +31,14 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
       - name: Build
         shell: pwsh
         run: |
           $V = "${{ github.event.inputs.version || github.ref_name }}" -replace '^v', ''
           python build.py $V
-          $d = "out\Trunk Tool"; New-Item -ItemType Directory "$d\app\webview2", "$d\app\shows" -Force | Out-Null
-          (Get-Content windows\engine.ps1 -Raw) -replace '__VERSION__', $V | Set-Content "$d\app\engine.ps1" -Encoding utf8BOM
-          Copy-Item windows\app.ps1, windows\ui.html, icon\icon.ico "$d\app\"
-          Copy-Item shows\*.json "$d\app\shows\"
-          Copy-Item windows\Trunk_Mode.bat, windows\Normal_Mode.bat "$d\app\"
-          # WebView2 control from NuGet
-          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40 -OutFile wv.zip
-          Expand-Archive wv.zip wv
-          Copy-Item wv\lib\net462\Microsoft.Web.WebView2.Core.dll, wv\lib\net462\Microsoft.Web.WebView2.WinForms.dll, wv\runtimes\win-x64\native\WebView2Loader.dll "$d\app\webview2\"
-          # The exe
-          Install-Module ps2exe -Scope CurrentUser -Force
-          Invoke-PS2EXE windows\launcher.ps1 "$d\Trunk Tool.exe" -noConsole -requireAdmin -iconFile icon\icon.ico -title "Trunk Tool" -product "Trunk Tool" -version "$V.0"
+          windows\Build_Windows_App.ps1 -Version $V -Out "out\Trunk Tool"
           Compress-Archive "out\Trunk Tool" "out\TrunkTool-Windows-$V.zip"
       - name: Test - open the downloaded app like a user would
         shell: pwsh

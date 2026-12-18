@@ -47,8 +47,9 @@ main{flex:1;overflow:auto;padding:26px 34px 30px}
 .row .lbl{flex:1}
 .row .sub{color:var(--dim);font-size:12.5px}
 /* trunk hero */
-.hero{display:flex;align-items:center;gap:14px;padding:16px 18px}
-.hero .big{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:var(--field);color:var(--dim);flex:none;transition:.2s}
+.hero{padding:16px 18px}
+.hero-row{display:flex;align-items:center;gap:14px}
+.hero .big{position:relative;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:var(--field);color:var(--dim);flex:none;transition:.2s}
 .hero.on .big{background:linear-gradient(135deg,#30d158,#0fb36d);color:#fff}
 .hero .txt{flex:1}
 .hero .t1{font-size:16px;font-weight:600}
@@ -115,6 +116,30 @@ details[open] summary:before{content:"\25BE  "}
 .sheet input:focus{box-shadow:0 0 0 3px rgba(10,132,255,.35)}
 .sheet .bar{margin-top:18px}
 .empty{color:var(--dim);text-align:center;padding:60px 0}
+/* progress */
+.prog{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .35s ease,margin .35s ease}
+.prog>div{overflow:hidden}
+.prog.show{grid-template-rows:1fr;opacity:1;margin-top:14px}
+.ptrack{position:relative;height:8px;border-radius:8px;background:var(--field);overflow:hidden}
+.pfill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:8px;
+ background:linear-gradient(90deg,#0a84ff,#5e5ce6 35%,#bf5af2 55%,#0a84ff 80%,#30d158);background-size:300% 100%;
+ animation:pflow 2.4s linear infinite;box-shadow:0 0 12px rgba(10,132,255,.55);transition:background .4s,box-shadow .4s}
+.pfill:after{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:pshine 1.6s ease-in-out infinite}
+@keyframes pflow{from{background-position:0 0}to{background-position:-300% 0}}
+@keyframes pshine{from{background-position:-60% 0}to{background-position:160% 0}}
+.prog.ok .pfill{background:linear-gradient(90deg,#30d158,#0fb36d);box-shadow:0 0 14px rgba(48,209,88,.6);animation:none}
+.prog.ok .pfill:after,.prog.err .pfill:after{display:none}
+.prog.err .pfill{background:linear-gradient(90deg,#ff453a,#ff3b30);box-shadow:0 0 14px rgba(255,59,48,.55);animation:none}
+.prog.err .ptrack{animation:pshake .45s}
+@keyframes pshake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.pmeta{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:12.5px;color:var(--dim)}
+#ptext{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ppct{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);min-width:38px;text-align:right}
+.hero.working .big{color:var(--accent)}
+.hero.working .big:before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px solid rgba(10,132,255,.14);border-top-color:var(--accent);border-right-color:#5e5ce6;animation:pspin .9s linear infinite}
+@keyframes pspin{to{transform:rotate(360deg)}}
+.big .tick{position:absolute;inset:0;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#30d158,#0fb36d);color:#fff;transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.hero.done .big .tick{transform:scale(1);opacity:1}
 /* preferences */
 #prefsItem{margin:4px 10px 6px}
 #prefsItem .ico{background:linear-gradient(135deg,#8e8e93,#636366)}
@@ -148,10 +173,13 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
  <div id="notes"></div>
 
  <div class="card hero" id="hero">
-  <div class="big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg></div>
-  <div class="txt"><div class="t1" id="heroTitle">VLAN Trunk</div><div class="t2" id="heroSub">Off</div></div>
-  <button class="btn apply" id="applyBtn" style="display:none">Apply Changes</button>
-  <label class="switch" id="sw"><input type="checkbox" id="trunkSwitch"><span></span></label>
+  <div class="hero-row">
+   <div class="big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg><span class="tick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+   <div class="txt"><div class="t1" id="heroTitle">VLAN Trunk</div><div class="t2" id="heroSub">Off</div></div>
+   <button class="btn apply" id="applyBtn" style="display:none">Apply Changes</button>
+   <label class="switch" id="sw"><input type="checkbox" id="trunkSwitch"><span></span></label>
+  </div>
+  <div class="prog" id="prog"><div><div class="ptrack"><div class="pfill" id="pfill"></div></div><div class="pmeta"><span id="ptext"></span><span id="ppct"></span></div></div></div>
  </div>
 
  <div class="group-title">This computer</div>
@@ -226,7 +254,44 @@ function call(action, data) {
   });
 }
 window.TT = { reply: function (id, res) { var f = pending[id]; delete pending[id]; if (f) f(res || {}); } };
-if (window.chrome && window.chrome.webview) window.chrome.webview.addEventListener('message', function (e) { var d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; TT.reply(d.id, d.res); });
+if (window.chrome && window.chrome.webview) window.chrome.webview.addEventListener('message', function (e) { var d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; if (d.progress) Prog.set(d.progress.pct, d.progress.text); else TT.reply(d.id, d.res); });
+
+// ===================== progress bar =====================
+// The engine reports steps (percent + text); in between, the bar creeps on so it never looks stuck.
+var Prog = {
+  shown: 0, target: 0, active: false, timer: 0,
+  start: function (title, text) {
+    Prog.shown = 0; Prog.target = 2; Prog.active = true;
+    $('prog').className = 'prog show'; $('hero').classList.add('working'); $('hero').classList.remove('done');
+    $('heroTitle').textContent = title; $('heroSub').textContent = ''; $('ptext').textContent = text || 'Starting\u2026';
+    Prog.draw(); clearInterval(Prog.timer); Prog.timer = setInterval(Prog.tick, 16);
+  },
+  set: function (pct, text) { if (!Prog.active) return; Prog.target = Math.max(Prog.target, Math.min(100, +pct || 0)); if (text) $('ptext').textContent = text + (Prog.target < 100 ? '\u2026' : ''); },
+  tick: function () {
+    if (!Prog.active) return;
+    var ceil = Prog.target >= 100 ? 100 : Math.min(Prog.target + 12, 97);
+    if (Prog.shown < Prog.target) Prog.shown += Math.max(0.6, (Prog.target - Prog.shown) * 0.12);   // catch up quickly
+    else if (Prog.shown < ceil) Prog.shown += (ceil - Prog.shown) * 0.004;                          // creep while waiting
+    Prog.shown = Math.min(Prog.shown, 100);
+    Prog.draw();
+  },
+  draw: function () { $('pfill').style.width = Prog.shown.toFixed(2) + '%'; $('ppct').textContent = Math.floor(Prog.shown) + '%'; },
+  finish: function (ok, text) {
+    return new Promise(function (done) {
+      Prog.target = 100;
+      var end = function () {
+        Prog.active = false; clearInterval(Prog.timer);
+        if (ok) Prog.shown = 100; Prog.draw();
+        $('prog').className = 'prog show ' + (ok ? 'ok' : 'err'); $('hero').classList.remove('working');
+        if (ok) $('hero').classList.add('done');
+        if (text) $('ptext').textContent = text;
+        setTimeout(function () { $('prog').className = 'prog'; $('hero').classList.remove('done'); done(); }, ok ? 1300 : 2600);
+      };
+      if (!ok) return end();
+      var t0 = Date.now(); (function wait() { if (Prog.shown >= 99.5 || Date.now() - t0 > 1200) end(); else setTimeout(wait, 30); })();
+    });
+  }
+};
 
 // ===================== pure logic (also unit-tested) =====================
 var Logic = {
@@ -356,9 +421,10 @@ function renderShows() {
   });
 }
 function renderHero() {
+  if (Prog.active) return;
   var on = isOn(), a = S.adapters.filter(function (x) { return x.dev === S.settings.adapter; })[0];
   $('trunkSwitch').checked = on;
-  $('hero').className = 'card hero' + (on ? ' on' : '');
+  $('hero').classList.toggle('on', on);
   $('heroTitle').textContent = on ? 'VLAN Trunk is On' : 'VLAN Trunk is Off';
   $('heroSub').textContent = on ? ((S.settings.show || '') + ' \u00b7 ' + (S.settings.person || '') + ' \u00b7 ' + (a ? a.port : (S.settings.adapterPort || S.settings.adapter || ''))) : 'The adapter works as a normal network adapter (internet).';
   var changed = on && S.applied && S.settings.show === cur().obj.show && JSON.stringify(S.rows) !== S.applied;
@@ -437,7 +503,11 @@ function busy(on) { S.busy = on; ['saveBtn', 'statusBtn', 'applyBtn', 'newShow',
 function act(action, data, msg) {
   busy(true); if (msg) log(msg);
   return new Promise(function (done) {
-    setTimeout(function () { call(action, data).then(function (r) { busy(false); if (r.text) log(r.text); if (r.settings) S.settings = r.settings; done(r); }); }, 60);
+    var finish = function (r) { busy(false); if (r.text) log(r.text); if (r.settings) S.settings = r.settings; done(r); };
+    var follow = function (job) {   // Mac: the change runs in the background, read its progress
+      call('jobStatus', { job: job }).then(function (r) { if (r.done) return finish(r); Prog.set(r.pct, r.step); setTimeout(function () { follow(job); }, 250); });
+    };
+    setTimeout(function () { call(action, data).then(function (r) { if (r.job) { Prog.set(3, 'Working'); follow(r.job); } else finish(r); }); }, 60);
   });
 }
 function payload() {
@@ -448,17 +518,22 @@ function turnOn() {
   var rows = cleanRows(), e = Logic.check(rows);
   if (e) { toast(e, true); renderHero(); return; }
   var p = payload(); if (!p.adapter) { toast('Plug in an adapter and pick it first.', true); renderHero(); return; }
+  Prog.start(isOn() ? 'Applying changes' : 'Turning the trunk on', S.platform === 'mac' ? 'Waiting for your password' : 'Starting');
   act('trunk', p, '\u2014 Turning the trunk on: ' + p.show + ' on ' + p.adapterPort).then(function (r) {
-    if (r.ok) { S.applied = JSON.stringify(S.rows); toast('Trunk is on'); } else toast(r.error || 'Could not turn the trunk on - see Activity', true);
-    if (!r.ok) $('act').open = true;
-    renderShows(); renderHero(); refreshAdapters(true);
+    Prog.finish(r.ok, r.ok ? 'Trunk is on' : (r.error || 'Could not turn the trunk on')).then(function () {
+      if (r.ok) { S.applied = JSON.stringify(S.rows); toast('Trunk is on'); } else { toast(r.error || 'Could not turn the trunk on - see Activity', true); $('act').open = true; }
+      renderShows(); renderHero(); refreshAdapters(true);
+    });
   });
 }
 function turnOff() {
   var p = payload(); if (!p.adapter) p.adapter = S.settings.adapter;
+  Prog.start('Turning the trunk off', S.platform === 'mac' ? 'Waiting for your password' : 'Starting');
   act('normal', p, '\u2014 Turning the trunk off').then(function (r) {
-    if (r.ok) toast('Adapter is back to normal'); else { toast(r.error || 'Could not turn it off - see Activity', true); $('act').open = true; }
-    renderShows(); renderHero(); refreshAdapters(true);
+    Prog.finish(r.ok, r.ok ? 'Back to a normal adapter' : (r.error || 'Could not turn it off')).then(function () {
+      if (r.ok) toast('Adapter is back to normal'); else { toast(r.error || 'Could not turn it off - see Activity', true); $('act').open = true; }
+      renderShows(); renderHero(); refreshAdapters(true);
+    });
   });
 }
 function refreshAdapters(quiet) { call('adapters').then(function (r) { S.adapters = r.adapters || []; renderAdapters(); renderHero(); if (!quiet) toast(S.adapters.length ? 'Found ' + S.adapters.length + ' adapter' + (S.adapters.length > 1 ? 's' : '') : 'No wired adapter found'); }); }
@@ -629,7 +704,7 @@ call('state').then(function (r) {
   if (!S.shows.length) S.shows.push({ file: null, obj: Logic.blank('New show'), dirty: true });
   var i = 0; S.shows.forEach(function (x, j) { if (S.settings.show && x.obj.show === S.settings.show) i = j; });
   if (isOn()) S.applied = JSON.stringify(S.settings.networks || []);
-  S.version = r.version || ''; S.showsDir = r.showsDir || '';
+  S.version = r.version || ''; S.showsDir = r.showsDir || ''; S.platform = r.platform || '';
   renderAdapters(); selectShow(i);
   log('Shows folder: ' + (r.showsDir || '') + (r.version ? '   \u00b7   Trunk Tool ' + r.version : ''));
 });

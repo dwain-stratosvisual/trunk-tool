@@ -32,6 +32,8 @@ function Done($r) {
  if ($Interactive) { Read-Host "`nPress Enter to close" | Out-Null } else { Write-Output ("@@RESULT " + ($r | ConvertTo-Json -Depth 8 -Compress)) }
  exit
 }
+# Progress for the app's progress bar: "@@P <percent> <text>" (written straight to stdout so it arrives as it happens)
+function Progress($pct, $text) { if ($Interactive) { Write-Host "[$pct%] $text" } elseif ($PayloadFile -and $PayloadFile -ne "none") { [Console]::Out.WriteLine("@@P $pct $text"); [Console]::Out.Flush() } }
 function Fail($m) { Log $m; Done @{ ok = $false; error = $m } }
 function Test-HyperV { [bool]((Get-Command Get-VMSwitch -ErrorAction SilentlyContinue) -and (Get-Service vmms -ErrorAction SilentlyContinue)) }
 function Read-Json($p) { try { Get-Content $p -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json } catch { $null } }
@@ -129,16 +131,20 @@ function Remove-OldTask { if (Get-ScheduledTask -TaskName "Maluma VLANs" -ErrorA
 #  TRUNK ON
 # =====================================================================================
 function Invoke-Trunk($s) {
+ Progress 3 "Checking Hyper-V"
  if (-not (Test-HyperV)) { Log "Hyper-V is not turned on. In PowerShell (Administrator) run:  Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All  then restart."; return "Hyper-V is not turned on (needs Windows Pro) - see Activity" }
  Remove-OldTask
+ Progress 8 "Finding the adapter"
  $nic = Find-Adapter $s.adapter
  if (-not $nic) { return "The adapter is not plugged in." }
  Save-Original $s $nic
+ Progress 15 "Setting up the virtual switch"
  $sw = Get-VMSwitch -Name $SwitchName -ErrorAction SilentlyContinue
  if (-not $sw) { Log "Creating the virtual switch on $($nic.InterfaceDescription)"; New-VMSwitch -Name $SwitchName -NetAdapterName $nic.Name -AllowManagementOS $true | Out-Null }
  elseif ("$($sw.NetAdapterInterfaceDescription)".Trim() -ne $nic.InterfaceDescription) { Log "Moving the virtual switch to $($nic.InterfaceDescription)"; Set-VMSwitch -Name $SwitchName -NetAdapterName $nic.Name -AllowManagementOS $true }
 
  # Adapter settings VLAN trunks need
+ Progress 35 "Tuning $($nic.Name) for VLANs"
  if ((Get-VMSwitch -Name $SwitchName).SoftwareRscEnabled) { Set-VMSwitch -Name $SwitchName -EnableSoftwareRsc $false }
  if ((Get-NetAdapterRsc -Name $nic.Name -ErrorAction SilentlyContinue).IPv4Enabled) { Disable-NetAdapterRsc -Name $nic.Name }
  if ((Get-NetAdapterLso -Name $nic.Name -ErrorAction SilentlyContinue).IPv4Enabled) { Disable-NetAdapterLso -Name $nic.Name }
@@ -155,6 +161,7 @@ function Invoke-Trunk($s) {
  }
 
  # One Hyper-V adapter per network
+ Progress 45 "Creating the network adapters"
  $nets = @($s.networks)
  $want = @($nets | ForEach-Object { Get-HvName $_ }) + $SwitchName | Select-Object -Unique
  Get-VMNetworkAdapter -ManagementOS -SwitchName $SwitchName | Where-Object { $_.Name -notin $want } | ForEach-Object { Remove-VMNetworkAdapter -ManagementOS -Name $_.Name }
@@ -164,8 +171,9 @@ function Invoke-Trunk($s) {
   if ([int]$net.vlan -eq 0) { if ($v.OperationMode -ne "Untagged") { Set-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName $hv -Untagged } }
   elseif ($v.OperationMode -ne "Access" -or $v.AccessVlanId -ne [int]$net.vlan) { Set-VMNetworkAdapterVlan -ManagementOS -VMNetworkAdapterName $hv -Access -VlanId ([int]$net.vlan) }
  }
- $items = @()
+ $items = @(); $k = 0
  foreach ($net in $nets) {
+  $k++; Progress ([int](55 + 30 * $k / [Math]::Max(1, $nets.Count))) "$(if ([int]$net.vlan) { "VLAN $($net.vlan)" } else { "Untagged" }) $($net.label) - $(if ($net.ip) { $net.ip } else { "no IP" })"
   $na = Get-HostAdapter (Get-HvName $net)
   if (-not $na) { Log "  Could not find the Windows adapter for $($net.label)"; continue }
   Set-StaticIp $na $net.ip $net.label
@@ -173,8 +181,11 @@ function Invoke-Trunk($s) {
   $items += [pscustomobject]@{ Adapter = $na; Want = "$($net.name)".Trim(); Temp = $null }
  }
  if (0 -notin @($nets | ForEach-Object { [int]$_.vlan })) { $u = Get-HostAdapter $SwitchName; if ($u) { Set-StaticIp $u "" "Untagged" } }
+ Progress 88 "Naming the adapters"
  Set-Names $items
+ Progress 95 "Turning on auto-repair"
  Set-RepairTask
+ Progress 100 "Trunk is on"
  Log "Trunk is on."
  return $null
 }
@@ -184,9 +195,11 @@ function Invoke-Trunk($s) {
 # =====================================================================================
 function Invoke-Normal($s) {
  Remove-OldTask
+ Progress 10 "Removing the virtual switch"
  if ((Test-HyperV) -and (Get-VMSwitch -Name $SwitchName -ErrorAction SilentlyContinue)) { Log "Removing the virtual switch"; Remove-VMSwitch -Name $SwitchName -Force }
  $nic = if ($s.adapter) { Find-Adapter $s.adapter } else { $null }
  if (-not $nic) { Log "The adapter is not plugged in - its own settings are restored next time."; return $null }
+ Progress 45 "Restoring $($nic.Name)'s own settings"
  $o = $s.original
  $jp = Get-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword "*JumboPacket" -ErrorAction SilentlyContinue
  if ($jp) {
@@ -197,12 +210,15 @@ function Invoke-Normal($s) {
  if ($o -and $o.eeeName) { try { Set-NetAdapterAdvancedProperty -Name $nic.Name -DisplayName $o.eeeName -DisplayValue $o.eeeValue -ErrorAction Stop } catch { } }
  if (-not $o -or $o.rsc) { Enable-NetAdapterRsc -Name $nic.Name -ErrorAction SilentlyContinue }
  if (-not $o -or $o.lso) { Enable-NetAdapterLso -Name $nic.Name -ErrorAction SilentlyContinue }
+ Progress 75 "Waiting for the adapter"
  Start-Sleep 3
+ Progress 88 "Switching to DHCP"
  Enable-NetAdapterBinding -Name $nic.Name -ComponentID ms_tcpip -ErrorAction SilentlyContinue
  Remove-NetIPAddress -InterfaceAlias $nic.Name -AddressFamily IPv4 -Confirm:$false -ErrorAction SilentlyContinue
  Remove-NetRoute -InterfaceAlias $nic.Name -AddressFamily IPv4 -Confirm:$false -ErrorAction SilentlyContinue
  Set-NetIPInterface -InterfaceAlias $nic.Name -AddressFamily IPv4 -Dhcp Enabled -ErrorAction SilentlyContinue
  Set-DnsClientServerAddress -InterfaceAlias $nic.Name -ResetServerAddresses -ErrorAction SilentlyContinue
+ Progress 100 "Back to a normal adapter"
  Log "$($nic.Name) is a normal adapter again (DHCP)."
  return $null
 }

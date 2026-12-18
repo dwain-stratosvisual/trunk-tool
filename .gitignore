@@ -1,3 +1,3 @@
-exports/
-.DS_Store
-*.app/
+windows/TrunkTool/bin/
+windows/TrunkTool/obj/
+out/

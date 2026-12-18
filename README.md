@@ -19,18 +19,18 @@ Download the latest release from the repo's **Releases** page:
 | **Mac** | `TrunkTool-Mac-x.y.z.zip` - unzip, drag **Trunk Tool.app** to Applications. First open: right-click > **Open** > **Open** (it isn't signed by Apple). |
 | **Windows** | `TrunkTool-Windows-x.y.z.zip` - unzip the **Trunk Tool** folder somewhere you'll keep it (e.g. `C:\Program Files`), run **Trunk Tool.exe**, click **Yes** for Administrator. Right-click > Pin to Start/taskbar. Needs **Windows Pro with Hyper-V** (the app tells you if it isn't on). |
 
-Shows are kept in **Documents > Trunk Tool > Shows** on both (the app's **Folder** button opens it). The shows that come with the app are copied there the first time. Share a show by sending its `.json` file - the other person clicks **Import**.
+Shows are kept in **Documents > Trunk Tool > Shows** on both (the app's **Folder** button opens it). The app starts with no shows - click **+** to make one, or **Import** a show file someone sent you. Shows in the repo's `shows/` folder are copied there the first time. Share a show by sending its `.json` file - the other person clicks **Import**.
 
 **Make a new release:** Actions > **Release** > Run workflow (enter a version like `1.0.1`), or push a tag `v1.0.1`. GitHub builds both apps and attaches them to the release.
 
-**Run from the repo instead** (for development): Mac `mac/TrunkTool.command`, or `mac/Build_Mac_App.command` to build the app into /Applications. Windows `windows\TrunkTool.bat`. After editing `src/ui.html` or `src/mac.js`, run `python3 build.py`.
+**Run from the repo instead** (for development): Mac `mac/TrunkTool.command`, or `mac/Build_Mac_App.command` to build the app into /Applications. Windows (needs the .NET 8 SDK): `python build.py` then `pwsh windows\Build_Windows_App.ps1 -Version 1.2.0` builds `out\Trunk Tool`. After editing `src/ui.html` or `src/mac.js`, run `python3 build.py`.
 
 ## Using it
 
 1. Pick a show on the left (or **+** for a new one).
 2. Pick the **Person** and the **Adapter** plugged into the switch's trunk port (green dot = cable connected).
 3. Check the **Networks** table - click any cell to change it, **Add Network** for another VLAN.
-4. Turn the switch on (Mac asks for your password). Change something later? Click **Apply Changes**.
+4. Turn the switch on (Mac asks for your password). A progress bar shows each step. Change something later? Click **Apply Changes**.
 5. Turn it off to use the adapter for normal internet.
 
 **Status** shows each network's adapter and IP. **Activity** shows what was changed.
