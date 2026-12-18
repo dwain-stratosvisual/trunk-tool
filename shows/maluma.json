@@ -1,0 +1,22 @@
+{
+  "show": "Maluma",
+  "switch": "UniFi Pro XG 24 - laptop trunk ports 18-21 (Native CONTROL, Tagged 10/20/30/50)",
+  "networks": [
+    { "label": "CONTROL",    "vlan": 0,  "subnet": "192.168.1.0/24", "name": "CONTROL" },
+    { "label": "d3Net",      "vlan": 10, "subnet": "10.0.10.0/24",   "name": "A - d3Net 10Gbit" },
+    { "label": "sACN",       "vlan": 20, "subnet": "10.10.0.0/24",   "name": "B - sACN 10Gbit" },
+    { "label": "Media",      "vlan": 30, "subnet": "10.0.30.0/24",   "name": "C - Media 10Gbit" },
+    { "label": "VX Control", "vlan": 50, "subnet": "10.0.50.0/24",   "name": "D - VX Control 10Gbit" }
+  ],
+  "people": [
+    { "name": "Dwain - Lenovo",         "host": 198 },
+    { "name": "Dwain - MacBook Pro",    "host": 100, "ips": { "VX Control": "10.0.50.199" } },
+    { "name": "Williams - Razer",       "host": 197 },
+    { "name": "Williams - MacBook Air", "host": 196 },
+    { "name": "Programmer",             "host": 195 }
+  ],
+  "notes": [
+    "sACN servers: Director 10.10.0.101, Actor 10.10.0.102, Understudy 10.10.0.103",
+    "P20 (VX Control): 10.0.50.51"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "show": "New Show",
+  "switch": "Describe the trunk ports here (switch model, port numbers, native VLAN, tagged VLANs)",
+  "networks": [
+    { "label": "CONTROL", "vlan": 0,  "subnet": "192.168.1.0/24", "name": "CONTROL" },
+    { "label": "d3Net",   "vlan": 10, "subnet": "10.0.10.0/24",   "name": "A - d3Net 10Gbit" },
+    { "label": "sACN",    "vlan": 20, "subnet": "10.0.20.0/24",   "name": "B - sACN 10Gbit" },
+    { "label": "Media",   "vlan": 30, "subnet": "10.0.30.0/24",   "name": "C - Media 10Gbit" }
+  ],
+  "people": [
+    { "name": "Person 1", "host": 101 },
+    { "name": "Person 2", "host": 102 }
+  ],
+  "notes": []
+}
