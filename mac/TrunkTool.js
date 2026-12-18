@@ -387,9 +387,10 @@ call('state').then(function (r) {
 `;
 var webView = null;
 
-ObjC.registerSubclass({
+// The bridge between the page and macOS. Registered inside showWindow (so errors show an alert).
+// Protocols are optional: older/newer macOS may not have them loaded yet, and only the methods matter.
+var BRIDGE_DEF = {
   name: 'TrunkToolBridge',
-  protocols: ['WKScriptMessageHandler', 'NSWindowDelegate'],
   methods: {
     'userContentController:didReceiveScriptMessage:': {
       types: ['void', ['id', 'id']],
@@ -402,7 +403,12 @@ ObjC.registerSubclass({
     },
     'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApp.terminate(null); } }
   }
-});
+};
+function registerBridge() {
+  if ($.TrunkToolBridge && !$.TrunkToolBridge.isNil()) return;
+  try { var d1 = JSON.parse(JSON.stringify({})); for (var k in BRIDGE_DEF) d1[k] = BRIDGE_DEF[k]; d1.protocols = ['WKScriptMessageHandler', 'NSWindowDelegate']; ObjC.registerSubclass(d1); }
+  catch (e) { ObjC.registerSubclass(BRIDGE_DEF); }
+}
 
 function addMenu(menu, title, key, sel) {
   var it = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, sel, key);
@@ -424,6 +430,8 @@ function showWindow() {
   var nsapp = $.NSApplication.sharedApplication;
   nsapp.setActivationPolicy(0);   // regular app (Dock icon, menus)
   buildMenus();
+  var wk = $.WKWebView;   // makes sure WebKit is loaded
+  registerBridge();
   var bridge = $.TrunkToolBridge.alloc.init;
   var config = $.WKWebViewConfiguration.alloc.init;
   config.userContentController.addScriptMessageHandlerName(bridge, 'tt');
