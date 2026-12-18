@@ -12,12 +12,13 @@ Set up a **VLAN trunk** on a Windows PC or a Mac, so one network cable into a sw
 
 ## Install
 
-Download the latest release from the repo's **Releases** page:
+Download from the **[latest release](https://github.com/dwain-stratosvisual/trunk-tool/releases/latest)**:
 
 | | |
 |---|---|
-| **Mac** | `TrunkTool-Mac-x.y.z.zip` - unzip, drag **Trunk Tool.app** to Applications. First open: right-click > **Open** > **Open** (it isn't signed by Apple). |
-| **Windows** | `TrunkTool-Windows-x.y.z.zip` - unzip the **Trunk Tool** folder somewhere you'll keep it (e.g. `C:\Program Files`), run **Trunk Tool.exe**, click **Yes** for Administrator. Right-click > Pin to Start/taskbar. Needs **Windows Pro with Hyper-V** (the app tells you if it isn't on). |
+| **Mac** | `TrunkTool-x.y.z.dmg` - open it and drag **Trunk Tool** onto **Applications**. First open: right-click > **Open** > **Open** (it isn't signed by Apple). Works on Apple Silicon and Intel. |
+| **Windows** | `TrunkTool-Setup-x.y.z.exe` - installs to Program Files with a Start menu entry (and optional desktop shortcut). If Windows says "protected your PC": **More info** > **Run anyway**. Uninstall from Settings > Apps. Needs **Windows Pro with Hyper-V** (the app tells you if it isn't on). |
+| No install | `TrunkTool-Windows-x.y.z.zip` / `TrunkTool-Mac-x.y.z.zip` - unzip and run. |
 
 Shows are kept in **Documents > Trunk Tool > Shows** on both (the app's **Folder** button opens it). The app starts with no shows - click **+** to make one, or **Import** a show file someone sent you. Shows in the repo's `shows/` folder are copied there the first time. Share a show by sending its `.json` file - the other person clicks **Import**.
 

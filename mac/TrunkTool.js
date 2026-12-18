@@ -9,7 +9,7 @@ ObjC.import('WebKit');
 var app = Application.currentApplication();
 app.includeStandardAdditions = true;
 
-var VERSION = '1.2.0';
+var VERSION = '1.2.1';
 var HOME = $.NSHomeDirectory().js;
 var DATA_DIR = HOME + '/Library/Application Support/TrunkTool';
 var SETTINGS = DATA_DIR + '/settings.json';
@@ -241,7 +241,21 @@ function showWindow(standalone) {
   win.center;
   win.makeKeyAndOrderFront(null);
   nsapp.activateIgnoringOtherApps(true);
+  if (SMOKE) startSmokeTest();
   if (standalone) nsapp.run;   // osascript needs its own run loop; the .app already has one
+}
+
+// Release test: the build machine asks the app to report what the window shows, then quit
+var SMOKE = null;
+function startSmokeTest() {
+  var started = Date.now();
+  $.NSTimer.scheduledTimerWithTimeIntervalRepeatsBlock(0.5, true, function (timer) {
+    if (Date.now() - started > 90000) { writeText(SMOKE, 'FAIL timeout'); timer.invalidate; $.NSApp.terminate(null); return; }
+    webView.evaluateJavaScriptCompletionHandler("JSON.stringify({shows:(window.S&&S.shows.length)||0,adapters:(window.S&&S.adapters.length)||0,version:(window.S&&S.version)||'',prefs:!!document.getElementById('prefsPage'),progress:!!document.getElementById('prog')})", function (result, error) {
+      var r = null; try { r = JSON.parse(ObjC.unwrap(result)); } catch (e) { }
+      if (r && r.shows > 0) { writeText(SMOKE, 'OK shows=' + r.shows + ' adapters=' + r.adapters + ' version=' + r.version + ' prefs=' + r.prefs + ' progress=' + r.progress); $.NSApp.terminate(null); }
+    });
+  });
 }
 
 function run(argv) {
@@ -249,6 +263,7 @@ function run(argv) {
   var fromCommand = proc === 'osascript';
   if (fromCommand) BUNDLED_SHOWS = parentDir(argv && argv[0] ? argv[0] : '.') + '/shows';
   else BUNDLED_SHOWS = app.pathTo(this).toString() + '/Contents/Resources/shows';
+  if (exists(DATA_DIR + '/smoke.request')) { SMOKE = readText(DATA_DIR + '/smoke.request').trim(); $.NSFileManager.defaultManager.removeItemAtPathError(DATA_DIR + '/smoke.request', null); }
   try { seedShows(); showWindow(fromCommand); }
-  catch (e) { app.displayAlert('Trunk Tool could not open its window', { message: String(e) + '\n\nPlease send this message to Dwain.' }); }
+  catch (e) { if (SMOKE) { writeText(SMOKE, 'FAIL ' + e); $.NSApp.terminate(null); return; } app.displayAlert('Trunk Tool could not open its window', { message: String(e) + '\n\nPlease send this message to Dwain.' }); }
 }

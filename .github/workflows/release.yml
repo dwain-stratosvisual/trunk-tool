@@ -1,34 +1,55 @@
-# Builds "Trunk Tool.app" (Mac) and "Trunk Tool.exe" (Windows); each is added to the GitHub Release as soon as it is built.
-# Windows is only published after it passes the "open the downloaded app" test.
-# Run it: push a tag like v1.0.1, or Actions > Release > Run workflow.
+# Builds Trunk Tool for Mac and Windows and adds each to the GitHub Release as soon as it passes its test.
+#   Mac:     TrunkTool-<v>.dmg (drag to Applications) + TrunkTool-Mac-<v>.zip
+#   Windows: TrunkTool-Setup-<v>.exe (installer) + TrunkTool-Windows-<v>.zip (no install)
+# Run it: push a tag like v1.2.1, or Actions > Release > Run workflow.
 name: Release
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
-      version: { description: 'Version (e.g. 1.0.1)', required: true }
+      version: { description: 'Version (e.g. 1.2.1)', required: true }
 permissions:
   contents: write
 jobs:
   mac:
-    runs-on: macos-latest
+    # Intel runners: the Apple Silicon pool is often out of capacity. The app itself is universal (Intel + Apple Silicon).
+    runs-on: macos-15-intel
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Version
-        run: echo "V=${{ github.event.inputs.version || github.ref_name }}" | sed 's/=v/=/' >> $GITHUB_ENV
       - name: Build
         run: |
+          V="${{ github.event.inputs.version || github.ref_name }}"; V="${V#v}"; echo "V=$V" >> $GITHUB_ENV
+          echo "$V" > VERSION
           python3 build.py "$V"
           mkdir -p out
-          bash mac/Build_Mac_App.command "$PWD/out" </dev/null
-          cd out && ditto -c -k --keepParent "Trunk Tool.app" "TrunkTool-Mac-$V.zip"
+          bash mac/Build_Mac_App.command "$PWD/out" --dmg </dev/null
+          ARCHS=$(lipo -archs "out/Trunk Tool.app/Contents/MacOS/applet")
+          echo "::notice title=Mac app architectures::$ARCHS"
+          case "$ARCHS" in *arm64*) ;; *) echo "::error title=Mac app::No Apple Silicon code ($ARCHS)"; exit 1;; esac
+      - name: Test - open the app
+        timeout-minutes: 4
+        run: |
+          D="$HOME/Library/Application Support/TrunkTool"; mkdir -p "$D"
+          RES="$RUNNER_TEMP/smoke.txt"; rm -f "$RES"; echo "$RES" > "$D/smoke.request"
+          open "out/Trunk Tool.app"
+          for i in $(seq 1 120); do [ -f "$RES" ] && break; sleep 1; done
+          R=$(cat "$RES" 2>/dev/null || echo "FAIL no result after 120s")
+          pkill -f "Trunk Tool.app" || true
+          case "$R" in OK*) echo "::notice title=Mac app test::$R";; *) echo "::error title=Mac app test::$R"; exit 1;; esac
+      - name: Package
+        run: cd out && ditto -c -k --keepParent "Trunk Tool.app" "TrunkTool-Mac-$V.zip"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version && format('v{0}', github.event.inputs.version) || github.ref_name }}
-          files: out/TrunkTool-Mac-*.zip
+          files: |
+            out/TrunkTool-*.dmg
+            out/TrunkTool-Mac-*.zip
+
   windows:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -37,31 +58,49 @@ jobs:
         shell: pwsh
         run: |
           $V = "${{ github.event.inputs.version || github.ref_name }}" -replace '^v', ''
+          "V=$V" >> $env:GITHUB_ENV
           python build.py $V
           windows\Build_Windows_App.ps1 -Version $V -Out "out\Trunk Tool"
           Compress-Archive "out\Trunk Tool" "out\TrunkTool-Windows-$V.zip"
-      - name: Test - open the downloaded app like a user would
+          choco install innosetup -y --no-progress | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$V" "/DSourceDir=$PWD\out\Trunk Tool" "/DOutDir=$PWD\out" windows\installer.iss
+          if ($LASTEXITCODE) { throw "Installer build failed" }
+      - name: Test - open the downloaded zip and the installed app
         shell: pwsh
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: |
-          $zip = Get-ChildItem out\TrunkTool-Windows-*.zip | Select-Object -First 1
-          $t = "$env:RUNNER_TEMP\usertest"; Expand-Archive $zip.FullName $t -Force
-          # Mark every file as downloaded from the internet, like a browser + Extract All does
+          function Test-App($exe, $what) {
+            $res = "$env:RUNNER_TEMP\smoke.txt"; Remove-Item $res -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory C:\ProgramData\TrunkTool -Force | Out-Null
+            Set-Content C:\ProgramData\TrunkTool\smoke.request $res
+            Remove-Item C:\ProgramData\TrunkTool\app.log -ErrorAction SilentlyContinue
+            # Detached, so a stuck app can't hold the step open
+            $null = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "`"$exe`""; CurrentDirectory = (Split-Path $exe) }
+            for ($i = 0; $i -lt 120 -and -not (Test-Path $res); $i++) { Start-Sleep 1 }
+            $r = Get-Content $res -ErrorAction SilentlyContinue; if (-not $r) { $r = "FAIL no result after 120s" }
+            $log = (Get-Content C:\ProgramData\TrunkTool\app.log -ErrorAction SilentlyContinue) -join "%0A"
+            Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "Trunk Tool.exe" -or $_.CommandLine -like "*engine.ps1*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+            if ("$r" -like "OK*") { Write-Host "::notice title=$what::$r%0A$log" } else { Write-Host "::error title=$what::$r%0A$log"; exit 1 }
+          }
+          # 1. The zip, with every file marked as downloaded from the internet
+          $t = "$env:RUNNER_TEMP\usertest"; Expand-Archive "out\TrunkTool-Windows-$env:V.zip" $t -Force
           Get-ChildItem $t -Recurse -File | ForEach-Object { Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
-          $res = "$env:RUNNER_TEMP\smoke.txt"; Remove-Item $res -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory C:\ProgramData\TrunkTool -Force | Out-Null
-          Set-Content C:\ProgramData\TrunkTool\smoke.request $res
-          # Detached, so a stuck app can't hold the step open
-          $null = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "`"$t\Trunk Tool\Trunk Tool.exe`""; CurrentDirectory = "$t\Trunk Tool" }
-          for ($i = 0; $i -lt 120 -and -not (Test-Path $res); $i++) { Start-Sleep 1 }
-          $r = Get-Content $res -ErrorAction SilentlyContinue
-          if (-not $r) { $r = "FAIL no result after 120s" }
-          $log = (Get-Content C:\ProgramData\TrunkTool\app.log -ErrorAction SilentlyContinue) -join "%0A"
-          Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*usertest*" -or $_.Name -eq "Trunk Tool.exe" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-          # Annotations can be read without logging in - result + the app's own log
-          if ("$r" -like "OK*") { Write-Host "::notice title=Windows app test::$r%0A$log" }
-          else { Write-Host "::error title=Windows app test::$r%0A$log"; exit 1 }
+          Test-App "$t\Trunk Tool\Trunk Tool.exe" "Windows zip test"
+          # 2. The installer: install silently, open the installed app, check the Start menu entry, uninstall
+          $setup = "out\TrunkTool-Setup-$env:V.exe"
+          Set-Content -Path $setup -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+          Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+          $exe = "$env:ProgramFiles\Trunk Tool\Trunk Tool.exe"
+          if (-not (Test-Path $exe)) { Write-Host "::error title=Windows installer test::Not installed to $exe"; exit 1 }
+          if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Trunk Tool.lnk")) { Write-Host "::error title=Windows installer test::No Start menu entry"; exit 1 }
+          Test-App $exe "Windows installer test"
+          Start-Process "$env:ProgramFiles\Trunk Tool\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+          Start-Sleep 3
+          if (Test-Path $exe) { Write-Host "::error title=Windows uninstall test::Still installed"; exit 1 }
+          Write-Host "::notice title=Windows uninstall test::Uninstalled cleanly"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version && format('v{0}', github.event.inputs.version) || github.ref_name }}
-          files: out/TrunkTool-Windows-*.zip
+          files: |
+            out/TrunkTool-Setup-*.exe
+            out/TrunkTool-Windows-*.zip

@@ -1,8 +1,10 @@
 #!/bin/bash
 # Makes "Trunk Tool.app" (a normal Mac app) and puts it in /Applications.
 # The shows in ../shows are copied into the app; after that it runs on its own.
+#   Build_Mac_App.command [folder] [--dmg]    --dmg also makes "TrunkTool-<version>.dmg" (drag-to-Applications) in that folder
 DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT="${1:-/Applications}"
+DMG="$2"
 APP="$OUT/Trunk Tool.app"
 rm -rf "$APP"
 osacompile -l JavaScript -s -o "$APP" "$DIR/TrunkTool.js" || { read -r -p "Build failed. Press Enter to close"; exit 1; }
@@ -28,5 +30,12 @@ codesign --force --deep -s - "$APP" 2>/dev/null
 touch "$APP"   # make Finder pick up the new icon
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null
 echo "Made: $APP"
+if [ "$DMG" = "--dmg" ]; then
+  V="$(cat "$DIR/../VERSION" 2>/dev/null || echo dev)"
+  STAGE="$(mktemp -d)/Trunk Tool"; mkdir -p "$STAGE"
+  cp -R "$APP" "$STAGE/" && ln -s /Applications "$STAGE/Applications"
+  hdiutil create -volname "Trunk Tool" -srcfolder "$STAGE" -ov -format UDZO "$OUT/TrunkTool-$V.dmg" >/dev/null && echo "Made: $OUT/TrunkTool-$V.dmg"
+  rm -rf "$(dirname "$STAGE")"
+fi
 [ -t 0 ] && read -r -p "Press Enter to close"
 exit 0
