@@ -23,7 +23,9 @@ function Show-Error($text) {
 }
 # Any error while starting is shown instead of the window silently not opening
 trap { Show-Error "Trunk Tool could not start:`n`n$($_.Exception.Message)`n`n(at line $($_.InvocationInfo.ScriptLineNumber))`n`nLog: $AppLog"; exit 1 }
-Write-AppLog "Starting from $Here"
+Write-AppLog "Starting from $Here (PowerShell $($PSVersionTable.PSVersion), admin check next)"
+[System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException)
+[System.Windows.Forms.Application]::add_ThreadException({ param($s, $e) Show-Error "Trunk Tool hit an error:`n`n$($e.Exception.Message)" })
 
 # Files from a downloaded zip are marked 'from the internet' and .NET won't load the DLLs - clear the mark
 Get-ChildItem -Path (Split-Path $Here) -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
@@ -51,11 +53,12 @@ function Get-WebView2Dir {
  $d
 }
 try { $wvDir = Get-WebView2Dir } catch { Show-Error "Trunk Tool needs the WebView2 files and could not download them.`n`n$($_.Exception.Message)`n`nUse the release download from GitHub (it includes them), or connect to the internet once."; exit }
+Write-AppLog "WebView2 files: $wvDir"
 $env:PATH = "$wvDir;$env:PATH"
 Add-Type -Path "$wvDir\Microsoft.Web.WebView2.Core.dll"
 Add-Type -Path "$wvDir\Microsoft.Web.WebView2.WinForms.dll"
 try { [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::SetLoaderDllFolderPath($wvDir) } catch { }
-try { [void][Microsoft.Web.WebView2.Core.CoreWebView2Environment]::GetAvailableBrowserVersionString() }
+try { Write-AppLog ("WebView2 runtime: " + [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::GetAvailableBrowserVersionString()) }
 catch { if ([System.Windows.Forms.MessageBox]::Show("Trunk Tool needs the Microsoft Edge WebView2 Runtime (free, from Microsoft).`n`nOpen the download page?", "Trunk Tool", "YesNo", "Warning") -eq "Yes") { Start-Process "https://go.microsoft.com/fwlink/p/?LinkId=2124703" }; exit }
 
 # ---------- window ----------
@@ -89,7 +92,7 @@ $timer.Add_Tick({
   $script:jobs.Remove($j)
   $text = Get-Content $j.Out -Raw -Encoding UTF8 -ErrorAction SilentlyContinue; Remove-Item $j.Out -Force -ErrorAction SilentlyContinue
   $line = ("$text" -split "`r?`n") | Where-Object { $_ -like "@@RESULT *" } | Select-Object -Last 1
-  if ($line) { Reply $j.Id $line.Substring(9) }
+  if ($line) { Reply $j.Id $line.Substring(9); if ($script:firstReply -ne $true) { $script:firstReply = $true; Write-AppLog "Engine answered" } }
   else { Reply $j.Id (@{ ok = $false; error = "The engine did not answer - see Activity"; text = "$text" } | ConvertTo-Json -Compress) }
  }
 })
@@ -111,14 +114,15 @@ $wv.Add_CoreWebView2InitializationCompleted({
  param($sender, $e)
  try {
  if (-not $e.IsSuccess) { Show-Error "WebView2 could not start: $($e.InitializationException.Message)"; $form.Close(); return }
+ Write-AppLog "WebView2 ready"
  $wv.CoreWebView2.Settings.AreDevToolsEnabled = $false
  $wv.CoreWebView2.Settings.IsStatusBarEnabled = $false
  $wv.CoreWebView2.Settings.AreDefaultContextMenusEnabled = $false
  $wv.CoreWebView2.Add_WebMessageReceived({ param($s, $a) try { On-Message ($a.TryGetWebMessageAsString()) } catch { Write-AppLog "Message error: $($_.Exception.Message)" } })
  $html = Get-Content "$Here\ui.html" -Raw -Encoding UTF8
- if ($Smoke) { $wv.CoreWebView2.Add_NavigationCompleted({ $script:navDone = $true }) }
+ $wv.CoreWebView2.Add_NavigationCompleted({ param($s, $a) Write-AppLog "Page loaded (ok: $($a.IsSuccess))"; $script:navDone = $true })
  $wv.CoreWebView2.NavigateToString($html)
- Write-AppLog "Window ready"
+ Write-AppLog "Loading the page"
  } catch { Show-Error "Trunk Tool could not open its window:`n`n$($_.Exception.Message)"; $form.Close() }
 })
 
@@ -127,15 +131,17 @@ if ($Smoke) {
  $script:navDone = $false; $script:smokeTask = $null; $script:smokeStart = Get-Date
  $st = New-Object System.Windows.Forms.Timer; $st.Interval = 500
  $st.Add_Tick({
-  if ((Get-Date) - $script:smokeStart -gt [TimeSpan]::FromSeconds(90)) { Set-Content $Smoke "FAIL timeout (page loaded: $script:navDone)"; $form.Close(); return }
-  if (-not $script:navDone) { return }
-  if (-not $script:smokeTask) { $script:smokeTask = $wv.CoreWebView2.ExecuteScriptAsync("JSON.stringify({shows:S.shows.length,adapters:S.adapters.length,version:S.version,prefs:!!document.getElementById('prefsPage')})"); return }
-  if (-not $script:smokeTask.IsCompleted) { return }
-  $r = $script:smokeTask.Result | ConvertFrom-Json | ConvertFrom-Json
-  if ($r.shows -gt 0) { Set-Content $Smoke "OK shows=$($r.shows) adapters=$($r.adapters) version=$($r.version) prefs=$($r.prefs)"; $form.Close() }
-  else { $script:smokeTask = $null }
+  try {
+   if ((Get-Date) - $script:smokeStart -gt [TimeSpan]::FromSeconds(90)) { Set-Content $Smoke "FAIL timeout (page loaded: $script:navDone)"; $form.Close(); return }
+   if (-not $script:navDone) { return }
+   if (-not $script:smokeTask) { $script:smokeTask = $wv.CoreWebView2.ExecuteScriptAsync("JSON.stringify({shows:(window.S&&S.shows.length)||0,adapters:(window.S&&S.adapters.length)||0,version:(window.S&&S.version)||'',prefs:!!document.getElementById('prefsPage')})"); return }
+   if (-not $script:smokeTask.IsCompleted) { return }
+   $raw = $script:smokeTask.Result; $script:smokeTask = $null
+   $r = $null; try { $r = ($raw | ConvertFrom-Json) | ConvertFrom-Json } catch { }
+   if ($r -and $r.shows -gt 0) { Set-Content $Smoke "OK shows=$($r.shows) adapters=$($r.adapters) version=$($r.version) prefs=$($r.prefs)"; $form.Close() }
+  } catch { Set-Content $Smoke "FAIL smoke: $($_.Exception.Message)"; $form.Close() }
  })
  $st.Start()
 }
-$form.Add_Shown({ [void]$wv.EnsureCoreWebView2Async($null) })
+$form.Add_Shown({ Write-AppLog "Window shown, starting WebView2"; try { [void]$wv.EnsureCoreWebView2Async($null) } catch { Show-Error "WebView2 could not start:`n`n$($_.Exception.Message)" } })
 [void][System.Windows.Forms.Application]::Run($form)

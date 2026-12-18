@@ -9,7 +9,7 @@ ObjC.import('WebKit');
 var app = Application.currentApplication();
 app.includeStandardAdditions = true;
 
-var VERSION = '1.1.1';
+var VERSION = '1.1.2';
 var HOME = $.NSHomeDirectory().js;
 var DATA_DIR = HOME + '/Library/Application Support/TrunkTool';
 var SETTINGS = DATA_DIR + '/settings.json';
