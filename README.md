@@ -42,6 +42,7 @@ What Trunk mode changes on the adapter (and Normal mode puts back): Jumbo Packet
 ## Mac
 
 1. Double-click **`mac/TrunkTool.command`**. The first time macOS may block it: right-click > **Open** > **Open**.
+   If macOS says it "is not allowed to open documents in Terminal", see Troubleshooting below, or run it from Terminal: `bash <folder>/mac/TrunkTool.command`.
 2. A menu opens. Click **Show**, **Person** and **Adapter** to choose, and **Names and IPs** to change any network.
 3. Click **Trunk mode (apply VLANs)** and enter your Mac password.
 
@@ -85,6 +86,7 @@ Every port a laptop plugs into must be a **trunk**: native VLAN = the untagged n
 
 | Problem | Fix |
 |---|---|
+| Mac: "TrunkTool.command can't be opened because ... is not allowed to open documents in Terminal" | Move the folder out of Downloads (e.g. to Documents) in Finder, then in Terminal: `xattr -dr com.apple.quarantine ~/Documents/trunk-tool` and `bash ~/Documents/trunk-tool/mac/TrunkTool.command`. After that, double-clicking works. |
 | "Hyper-V is not turned on" | Administrator PowerShell: `Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All`, restart. Needs Windows Pro. |
 | Adapter links at 5G not 10G, or nothing answers | Use the laptop's **Thunderbolt** port (not plain USB-C) and a short Cat6A cable. Check the switch port is a trunk. |
 | Small pings work, big transfers stall, devices appear then drop | Full-size VLAN packets are being dropped: Jumbo Packet on the physical adapter must be above 1522 (Trunk mode sets this). Test: `ping -f -l 1472 <server>` (Win) / `ping -D -s 1472 <server>` (Mac). |
