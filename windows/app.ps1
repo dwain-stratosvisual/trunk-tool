@@ -49,7 +49,8 @@ catch { if ([System.Windows.Forms.MessageBox]::Show("Trunk Tool needs the Micros
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Trunk Tool"; $form.ClientSize = New-Object System.Drawing.Size(1020, 720); $form.MinimumSize = New-Object System.Drawing.Size(880, 620)
 $form.StartPosition = "CenterScreen"
-if (Test-Path "$Here\icon.ico") { $form.Icon = New-Object System.Drawing.Icon("$Here\icon.ico") }
+$ico = @("$Here\icon.ico", "$Here\..\icon\icon.ico") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($ico) { $form.Icon = New-Object System.Drawing.Icon($ico) }
 $wv = New-Object Microsoft.Web.WebView2.WinForms.WebView2
 $wv.CreationProperties = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
 $wv.CreationProperties.UserDataFolder = "$env:LOCALAPPDATA\TrunkTool\WebView2"
@@ -81,7 +82,7 @@ $timer.Add_Tick({
 })
 $timer.Start()
 
-$actions = @{ state = "State"; adapters = "Adapters"; trunk = "Trunk"; normal = "Normal"; status = "Status"; saveShow = "SaveShow"; deleteShow = "DeleteShow" }
+$actions = @{ state = "State"; adapters = "Adapters"; trunk = "Trunk"; normal = "Normal"; status = "Status"; saveShow = "SaveShow"; deleteShow = "DeleteShow"; savePrefs = "SavePrefs" }
 function On-Message($raw) {
  $m = $raw | ConvertFrom-Json
  switch ($m.action) {

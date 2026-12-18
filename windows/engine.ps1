@@ -264,6 +264,7 @@ try {
                New-Item -ItemType Directory -Path $ShowsDir -Force | Out-Null; $f = Safe-File $Payload.path
                $o | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $ShowsDir $f) -Encoding UTF8
                Done @{ shows = @(Get-Shows); file = $f; text = "Imported $f" } }
+  "SavePrefs" { $s = Load-Settings; Set-Prop $s "prefs" $Payload.prefs; Save-Settings $s; Done @{ ok = $true; text = "" } }
   "Status"   { $s = Load-Settings; if (-not $s.adapter -and $Payload) { $s = $Payload }; Done @{ text = (Get-Status $s) } }
   "Trunk"    { $s = Load-Settings
                if ($Payload -and $Payload.adapter) { foreach ($k in "show", "person", "networks", "adapter", "adapterPort") { Set-Prop $s $k $Payload.$k } }

@@ -35,6 +35,20 @@ Shows are kept in **Documents > Trunk Tool > Shows** on both (the app's **Folder
 
 **Status** shows each network's adapter and IP. **Activity** shows what was changed.
 
+### Preferences
+Click **Preferences** at the bottom of the sidebar (or Ctrl/Cmd + ,). Everything saves as you type and stays on this computer.
+
+| Setting | What it does |
+|---|---|
+| **My name** | You appear in the Person list of every show, even shows you're not in yet. |
+| **Last number of my IPs** | e.g. 100 gives you .100 on every network of a show you're not in. |
+| **Default adapter** | Used when the adapter you used last isn't plugged in. |
+| **Pick me when I open a show** | Opening a show selects you automatically. |
+| **Use my adapter names in every show** | Networks with the same name as in **My networks** (e.g. `d3Net`, any capitals) get your adapter name, whatever the show file says. Your names never get written into the show file unless you edit that cell. |
+| **My networks** | What new shows start with. **My IP** overrides your last number on one network (e.g. VX Control .199). |
+
+If you're already in a show, the show's IPs for you win - preferences fill in only what the show doesn't have.
+
 ### Windows details
 Trunk on builds a Hyper-V virtual switch on the adapter, one Windows adapter per network with its name and static IP (mask 255.255.255.0, no gateway - internet stays on Wi-Fi). It also sets Jumbo Packet to 9014 or the largest value (room for the 4-byte VLAN tag - networks still use 1500), Priority & VLAN on, Energy-Efficient Ethernet off, RSC/LSO off. Trunk off puts all of that back and sets DHCP.
 

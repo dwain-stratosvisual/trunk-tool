@@ -154,6 +154,7 @@ function handle(msg) {
       var name = safeFile(src.split('/').pop()); mkdirs(SHOWS_DIR); writeText(SHOWS_DIR + '/' + name, JSON.stringify(o, null, 2));
       return { shows: loadShows(), file: name, text: 'Imported ' + name };
     }
+    case 'savePrefs': { var sp = loadSettings(); sp.prefs = d.prefs; saveSettings(sp); return { ok: true }; }
     case 'openFolder': mkdirs(SHOWS_DIR); sh('open ' + q(SHOWS_DIR)); return {};
   }
   return { text: 'Unknown action ' + msg.action };

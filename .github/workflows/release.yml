@@ -35,7 +35,7 @@ jobs:
           python build.py $V
           $d = "out\Trunk Tool"; New-Item -ItemType Directory "$d\app\webview2", "$d\app\shows" -Force | Out-Null
           (Get-Content windows\engine.ps1 -Raw) -replace '__VERSION__', $V | Set-Content "$d\app\engine.ps1" -Encoding utf8BOM
-          Copy-Item windows\app.ps1, windows\ui.html "$d\app\"
+          Copy-Item windows\app.ps1, windows\ui.html, icon\icon.ico "$d\app\"
           Copy-Item shows\*.json "$d\app\shows\"
           Copy-Item windows\Trunk_Mode.bat, windows\Normal_Mode.bat "$d\app\"
           # WebView2 control from NuGet
@@ -44,7 +44,7 @@ jobs:
           Copy-Item wv\lib\net462\Microsoft.Web.WebView2.Core.dll, wv\lib\net462\Microsoft.Web.WebView2.WinForms.dll, wv\runtimes\win-x64\native\WebView2Loader.dll "$d\app\webview2\"
           # The exe
           Install-Module ps2exe -Scope CurrentUser -Force
-          Invoke-PS2EXE windows\launcher.ps1 "$d\Trunk Tool.exe" -noConsole -requireAdmin -title "Trunk Tool" -product "Trunk Tool" -version "$V.0"
+          Invoke-PS2EXE windows\launcher.ps1 "$d\Trunk Tool.exe" -noConsole -requireAdmin -iconFile icon\icon.ico -title "Trunk Tool" -product "Trunk Tool" -version "$V.0"
           Compress-Archive "out\Trunk Tool" "out\TrunkTool-Windows-$V.zip"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: out/TrunkTool-Windows-*.zip }

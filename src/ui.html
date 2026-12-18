@@ -115,11 +115,26 @@ details[open] summary:before{content:"\25BE  "}
 .sheet input:focus{box-shadow:0 0 0 3px rgba(10,132,255,.35)}
 .sheet .bar{margin-top:18px}
 .empty{color:var(--dim);text-align:center;padding:60px 0}
+/* preferences */
+#prefsItem{margin:4px 10px 6px}
+#prefsItem .ico{background:linear-gradient(135deg,#8e8e93,#636366)}
+h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
+.field{border:none;background:var(--field);border-radius:7px;padding:6px 11px;outline:none;width:260px;-webkit-user-select:text;user-select:text}
+.field.short{width:90px;font-variant-numeric:tabular-nums}
+.field:focus{box-shadow:0 0 0 3px rgba(10,132,255,.35)}
+.field.bad{box-shadow:0 0 0 2px var(--red)}
+.row .lbl .sub{display:block}
+#pNets .net,#pHead{grid-template-columns:96px 1fr 1.3fr 1.1fr 1fr 26px}
+.about{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.about svg{width:52px;height:52px;flex:none}
+#saved{color:var(--dim);font-size:12px;opacity:0;transition:.3s}
+#saved.show{opacity:1}
 </style></head>
 <body>
 <aside>
  <h3>SHOWS</h3>
  <div id="shows"></div>
+ <div class="show" id="prefsItem" title="Your default names and IPs (Ctrl/Cmd + ,)"><div class="ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></div><div class="nm">Preferences</div></div>
  <div class="sidebar-bar">
   <button class="sq" id="newShow" title="New show">+</button>
   <button class="sq" id="delShow" title="Delete show">&minus;</button>
@@ -128,7 +143,7 @@ details[open] summary:before{content:"\25BE  "}
   <button class="link" id="openFolder" title="Open the folder with the show files">Folder</button>
  </div>
 </aside>
-<main><div class="wrap" id="page">
+<main><div class="wrap" id="page"><div id="showPage">
  <div class="title"><input id="showName" spellcheck="false" title="Click to rename the show"></div>
  <div id="notes"></div>
 
@@ -159,6 +174,36 @@ details[open] summary:before{content:"\25BE  "}
   <button class="btn" id="revertBtn">Revert</button>
   <button class="btn primary" id="saveBtn">Save Show</button>
  </div>
+ </div>
+ <div id="prefsPage" style="display:none">
+  <div class="title"><h1>Preferences</h1><span style="flex:1"></span><span id="saved">Saved</span></div>
+  <div class="sub" style="color:var(--dim);font-size:12.5px;margin:2px 0 18px">Your defaults on this computer. Saved as you type.</div>
+
+  <div class="group-title">Me</div>
+  <div class="card">
+   <div class="row"><span class="lbl">My name<span class="sub">Shown in the Person list of every show.</span></span><input class="field" id="pMe" spellcheck="false" placeholder="e.g. Dwain - MacBook Pro"></div>
+   <div class="row"><span class="lbl">Last number of my IPs<span class="sub" id="pHostEx"></span></span><input class="field short" id="pHost" placeholder="1-254"></div>
+   <div class="row"><span class="lbl">Default adapter<span class="sub">Picked when the last one you used isn't plugged in.</span></span><select id="pAdapter"></select></div>
+  </div>
+
+  <div class="group-title">Shows</div>
+  <div class="card">
+   <div class="row"><span class="lbl">Pick me when I open a show<span class="sub">If you're not in the show yet, your IPs fill in from here.</span></span><label class="switch"><input type="checkbox" id="pAuto"><span></span></label></div>
+   <div class="row"><span class="lbl">Use my adapter names in every show<span class="sub">Networks called the same as below (e.g. d3Net) get your adapter name, whatever the show says.</span></span><label class="switch"><input type="checkbox" id="pNames"><span></span></label></div>
+  </div>
+
+  <div class="group-title">My networks</div>
+  <div class="card">
+   <div class="nethead" id="pHead"><span>VLAN</span><span>Network</span><span>Adapter name</span><span>Subnet</span><span>My IP</span><span></span></div>
+   <div id="pNets"></div>
+   <div class="addrow" id="pAdd"><span style="font-size:18px;line-height:1">+</span> Add Network</div>
+  </div>
+  <div class="hint">New shows start with these networks. <b>My IP</b> is only needed when it doesn't end in your last number.</div>
+  <div class="bar"><button class="btn" id="pFromShow">Copy Networks From Current Show</button><span class="sp"></span><button class="btn" id="pStarter">Use Starter Set</button></div>
+
+  <div class="group-title">About</div>
+  <div class="card about"><svg xmlns="http://www.w3.org/2000/svg" viewBox="92 92 840 860"> <defs> <linearGradient id="ibg" x1="0" y1="0" x2="0" y2="1"> <stop offset="0" stop-color="#1c3f7a"/> <stop offset="1" stop-color="#0a1630"/> </linearGradient> <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0"> <stop offset="0" stop-color="#ffffff"/> <stop offset="1" stop-color="#d9e6ff"/> </linearGradient> <filter id="iglow" x="-20%" y="-20%" width="140%" height="140%"> <feGaussianBlur stdDeviation="10" result="b"/> <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge> </filter> <filter id="ishadow" x="-10%" y="-10%" width="120%" height="125%"> <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".35"/> </filter> </defs> <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#ibg)" filter="url(#ishadow)"/> <rect x="100" y="100" width="824" height="824" rx="186" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="3"/> <g fill="none" stroke-width="34" stroke-linecap="round" filter="url(#iglow)"> <path d="M470 512 C560 512 560 302 660 302 L742 302" stroke="#0a84ff"/> <path d="M470 512 C560 512 560 442 660 442 L742 442" stroke="#30d158"/> <path d="M470 512 C560 512 560 582 660 582 L742 582" stroke="#ff9f0a"/> <path d="M470 512 C560 512 560 722 660 722 L742 722" stroke="#bf5af2"/> </g> <g> <rect x="732" y="270" width="72" height="64" rx="14" fill="#0a84ff"/> <rect x="732" y="410" width="72" height="64" rx="14" fill="#30d158"/> <rect x="732" y="550" width="72" height="64" rx="14" fill="#ff9f0a"/> <rect x="732" y="690" width="72" height="64" rx="14" fill="#bf5af2"/> <g fill="#0a1630" opacity=".55"> <rect x="752" y="292" width="32" height="20" rx="4"/><rect x="752" y="432" width="32" height="20" rx="4"/> <rect x="752" y="572" width="32" height="20" rx="4"/><rect x="752" y="712" width="32" height="20" rx="4"/> </g> </g> <path d="M220 512 L470 512" stroke="#ffffff" stroke-width="70" stroke-linecap="round"/> <circle cx="470" cy="512" r="58" fill="#ffffff"/> <circle cx="470" cy="512" r="30" fill="#1c3f7a"/> </svg><div><div style="font-weight:600">Trunk Tool</div><div id="pVersion" style="color:var(--dim);font-size:12.5px"></div></div></div>
+ </div>
  <details id="act"><summary>Activity</summary><div id="log"></div></details>
 </div></main>
 
@@ -188,14 +233,49 @@ var Logic = {
   validIp: function (ip) { var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip); return !!m && [1, 2, 3, 4].every(function (i) { return +m[i] <= 255; }); },
   first3: function (s) { return String(s || '').split('/')[0].split('.').slice(0, 3).join('.'); },
   personIp: function (n, p) {
-    if (p && p.ips && p.ips[n.label]) return p.ips[n.label];
-    if (!p || !n.subnet || !p.host) return '';
-    return Logic.first3(n.subnet) + '.' + p.host;
+    if (p && p.ips) { var k = Object.keys(p.ips).filter(function (x) { return x.toLowerCase() === String(n.label).toLowerCase(); })[0]; if (k && p.ips[k]) return p.ips[k]; }
+    if (!p || !n.subnet || !(+p.host >= 1 && +p.host <= 254)) return '';
+    return Logic.first3(n.subnet) + '.' + (+p.host);
   },
-  rowsFor: function (show, personName) {
+  // ---- preferences (null = none set, so nothing changes) ----
+  prefNet: function (prefs, label) { var l = String(label || '').trim().toLowerCase(); return prefs && l ? (prefs.networks || []).filter(function (n) { return String(n.label || '').trim().toLowerCase() === l; })[0] : null; },
+  mePerson: function (prefs) {
+    var ips = {}; (prefs.networks || []).forEach(function (n) { if (n.ip) ips[n.label] = n.ip; });
+    return { name: prefs.me, host: +prefs.host || 0, ips: ips };
+  },
+  people: function (show, prefs) {
+    var list = (show.people || []).map(function (p) { return p.name; });
+    if (prefs && prefs.me && list.indexOf(prefs.me) < 0) list.push(prefs.me);
+    return list;
+  },
+  isPrefsOnly: function (show, name, prefs) { return !!(prefs && prefs.me && name === prefs.me && !(show.people || []).some(function (p) { return p.name === name; })); },
+  rowsFor: function (show, personName, prefs) {
     var p = (show.people || []).filter(function (x) { return x.name === personName; })[0];
-    return (show.networks || []).map(function (n) { return { label: n.label, vlan: +n.vlan, name: n.name, ip: Logic.personIp(n, p) }; });
+    if (!p && Logic.isPrefsOnly(show, personName, prefs)) p = Logic.mePerson(prefs);
+    return (show.networks || []).map(function (n) {
+      var pn = Logic.prefNet(prefs, n.label), net = n;
+      if (!n.subnet && pn && pn.subnet) net = { label: n.label, subnet: pn.subnet };
+      return { label: n.label, vlan: +n.vlan, name: (prefs && prefs.useMyNames && pn && pn.name) ? pn.name : n.name, ip: Logic.personIp(net, p) };
+    });
   },
+  starterPrefs: function () {
+    return { me: '', host: '', adapter: '', autoMe: true, useMyNames: true, networks: [
+      { label: 'CONTROL', vlan: 0, name: 'CONTROL', subnet: '192.168.1.0/24', ip: '' },
+      { label: 'd3Net', vlan: 10, name: 'A - d3Net 10Gbit', subnet: '10.0.10.0/24', ip: '' },
+      { label: 'sACN', vlan: 20, name: 'B - sACN 10Gbit', subnet: '10.0.0.0/24', ip: '' },
+      { label: 'Media', vlan: 30, name: 'C - Media 10Gbit', subnet: '10.0.30.0/24', ip: '' }] };
+  },
+  // First time: start from what you use now, so nothing changes until you edit something
+  firstPrefs: function (show, settings) {
+    var pr = Logic.starterPrefs(); settings = settings || {};
+    pr.me = settings.person || ''; pr.adapter = settings.adapter || '';
+    var p = show && (show.people || []).filter(function (x) { return x.name === pr.me; })[0];
+    if (p && p.host) pr.host = String(p.host);
+    if (show && (show.networks || []).length) pr.networks = show.networks.map(function (n) { return { label: n.label, vlan: +n.vlan, name: n.name, subnet: n.subnet || '', ip: (p && p.ips && p.ips[n.label]) || '' }; });
+    return pr;
+  },
+  validSubnet: function (s) { s = String(s || '').trim(); if (!s) return true; var m = /^(\d{1,3}\.\d{1,3}\.\d{1,3})(\.\d{1,3})?(\/24)?$/.exec(s); return !!m && Logic.validIp(m[1] + '.0'); },
+  normSubnet: function (s) { s = String(s || '').trim(); return s ? Logic.first3(s) + '.0/24' : ''; },
   check: function (rows) {
     var vl = {}, nm = {}, ips = {};
     if (!rows.length) return 'Add at least one network.';
@@ -210,12 +290,13 @@ var Logic = {
     return null;
   },
   // Put the table back into the show: subnets from the IPs, and the person's number (+ exceptions)
-  merge: function (show, rows, personName) {
+  merge: function (show, rows, personName, prefs) {
     var o = JSON.parse(JSON.stringify(show)); var old = {};
     (o.networks || []).forEach(function (n) { old[n.label] = n; });
     o.networks = rows.map(function (r) {
-      var prev = old[r.label] || {};
-      return { label: r.label, vlan: +r.vlan, subnet: r.ip ? Logic.first3(r.ip) + '.0/24' : (prev.subnet || ''), name: r.name };
+      var prev = old[r.label] || {}, pn = Logic.prefNet(prefs, r.label);
+      var name = (prefs && prefs.useMyNames && pn && pn.name === r.name && prev.name) ? prev.name : r.name;   // my own names stay out of the show file
+      return { label: r.label, vlan: +r.vlan, subnet: r.ip ? Logic.first3(r.ip) + '.0/24' : (prev.subnet || ''), name: name };
     });
     if (personName) {
       var counts = {}, best = null;
@@ -233,12 +314,16 @@ var Logic = {
     return o;
   },
   fileName: function (name) { return (String(name || 'show').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'show') + '.json'; },
-  blank: function (name) { return { show: name, networks: [{ label: 'CONTROL', vlan: 0, name: 'CONTROL', subnet: '192.168.1.0/24' }, { label: 'd3Net', vlan: 10, name: 'A - d3Net 10Gbit', subnet: '10.0.10.0/24' }], people: [], notes: [] }; }
+  blank: function (name, prefs) {
+    if (prefs && (prefs.networks || []).length) return { show: name, networks: prefs.networks.map(function (n) { return { label: n.label, vlan: +n.vlan, name: n.name, subnet: Logic.normSubnet(n.subnet) }; }), people: [], notes: [] };
+    return { show: name, networks: [{ label: 'CONTROL', vlan: 0, name: 'CONTROL', subnet: '192.168.1.0/24' }, { label: 'd3Net', vlan: 10, name: 'A - d3Net 10Gbit', subnet: '10.0.10.0/24' }], people: [], notes: [] };
+  }
 };
 if (typeof module !== 'undefined') module.exports = Logic;
 
 // ===================== state =====================
-var S = { shows: [], i: 0, rows: [], settings: {}, adapters: [], person: '', applied: null, busy: false };
+var S = { shows: [], i: 0, rows: [], base: '', settings: {}, adapters: [], person: '', applied: null, busy: false, page: 'show', version: '' };
+function prefs() { return S.settings.prefs || null; }
 function $(id) { return document.getElementById(id); }
 function cur() { return S.shows[S.i]; }
 function log(t) { var l = $('log'); l.textContent += (l.textContent ? '\n' : '') + t; l.scrollTop = l.scrollHeight; }
@@ -264,7 +349,7 @@ function renderShows() {
   $('shows').innerHTML = '';
   S.shows.forEach(function (sh, i) {
     var d = document.createElement('div');
-    d.className = 'show' + (i === S.i ? ' sel' : '') + (sh.dirty ? ' dirty' : '') + (isOn() && S.settings.show === sh.obj.show ? ' on' : '');
+    d.className = 'show' + (i === S.i && S.page !== 'prefs' ? ' sel' : '') + (sh.dirty ? ' dirty' : '') + (isOn() && S.settings.show === sh.obj.show ? ' on' : '');
     d.innerHTML = '<div class="ico">' + esc((sh.obj.show || '?').charAt(0).toUpperCase()) + '</div><div class="nm">' + esc(sh.obj.show || 'Untitled') + '</div><div class="dot"></div>';
     d.onclick = function () { selectShow(i); };
     $('shows').appendChild(d);
@@ -280,9 +365,9 @@ function renderHero() {
   $('applyBtn').style.display = changed ? '' : 'none';
 }
 function renderPeople() {
-  var people = (cur().obj.people || []).map(function (p) { return p.name; });
+  var people = Logic.people(cur().obj, prefs());
   var sel = $('person'); sel.innerHTML = '';
-  people.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+  people.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n + (Logic.isPrefsOnly(cur().obj, n, prefs()) ? '  (my preferences)' : ''); sel.appendChild(o); });
   var c = document.createElement('option'); c.value = ''; c.textContent = people.length ? 'Someone else (type IPs)' : 'Type the IPs below'; sel.appendChild(c);
   var a = document.createElement('option'); a.value = '+new'; a.textContent = 'Add Person\u2026'; sel.appendChild(a);
   sel.value = people.indexOf(S.person) >= 0 ? S.person : '';
@@ -291,7 +376,8 @@ function renderAdapters() {
   var sel = $('adapter'); sel.innerHTML = '';
   if (!S.adapters.length) { var o = document.createElement('option'); o.textContent = 'No wired adapter found'; o.value = ''; sel.appendChild(o); }
   S.adapters.forEach(function (a) { var o = document.createElement('option'); o.value = a.dev; o.textContent = a.port + (a.up ? '  \u00b7  ' + (a.speed || 'connected') : '  \u00b7  not connected'); sel.appendChild(o); });
-  var want = S.settings.adapter; if (!S.adapters.some(function (a) { return a.dev === want; })) want = S.adapters.length ? S.adapters[0].dev : '';
+  var has = function (d) { return d && S.adapters.some(function (a) { return a.dev === d; }); };
+  var want = has(S.settings.adapter) ? S.settings.adapter : has(prefs() && prefs().adapter) ? prefs().adapter : (S.adapters.length ? S.adapters[0].dev : '');
   sel.value = want; updateDot();
 }
 function updateDot() { var a = S.adapters.filter(function (x) { return x.dev === $('adapter').value; })[0]; $('adDot').className = 'status-dot' + (a && a.up ? ' up' : ''); }
@@ -325,15 +411,25 @@ function validate(inp) {
 function render() { renderShows(); $('showName').value = cur().obj.show; $('notes').textContent = [cur().obj['switch']].concat(cur().obj.notes || []).filter(Boolean).join('  \u00b7  '); renderPeople(); renderNets(); renderHero(); $('saveBtn').disabled = !cur().dirty; $('revertBtn').disabled = !cur().dirty || !cur().file; }
 
 function cleanRows() { return S.rows.map(function (r) { return { label: String(r.label || '').trim(), vlan: String(r.vlan).trim() === '' ? '' : +r.vlan, name: String(r.name || '').trim(), ip: String(r.ip || '').trim() }; }); }
-function markDirty() { var sh = cur(); var merged = Logic.merge(sh.obj, cleanRows(), S.person); sh.dirty = !sh.file || JSON.stringify(merged) !== JSON.stringify(sh.obj) || sh.renamed; renderShows(); renderHero(); $('saveBtn').disabled = !sh.dirty; $('revertBtn').disabled = !sh.dirty || !sh.file; }
+function setRows(rows) { S.rows = rows; S.base = JSON.stringify(cleanRows()); }
+function markDirty() {
+  var sh = cur(), edited = JSON.stringify(cleanRows()) !== S.base;
+  var changed = edited && JSON.stringify(Logic.merge(sh.obj, cleanRows(), S.person, prefs())) !== JSON.stringify(sh.obj);
+  sh.dirty = !sh.file || !!sh.renamed || !!sh.touched || changed;
+  renderShows(); renderHero(); $('saveBtn').disabled = !sh.dirty; $('revertBtn').disabled = !sh.dirty || !sh.file;
+}
 
 function selectShow(i, keepPerson) {
-  S.i = i; var sh = cur();
-  var people = (sh.obj.people || []).map(function (p) { return p.name; });
-  if (!keepPerson) S.person = (S.settings.show === sh.obj.show && people.indexOf(S.settings.person) >= 0) ? S.settings.person : (people[0] || '');
-  if (S.settings.show === sh.obj.show && S.settings.networks && S.settings.person === S.person) S.rows = JSON.parse(JSON.stringify(S.settings.networks));
-  else S.rows = Logic.rowsFor(sh.obj, S.person);
-  render(); markDirty();
+  S.i = i; var sh = cur(), pr = prefs();
+  var people = Logic.people(sh.obj, pr), inShow = (sh.obj.people || []).map(function (p) { return p.name; });
+  if (!keepPerson) {
+    if (S.settings.show === sh.obj.show && people.indexOf(S.settings.person) >= 0) S.person = S.settings.person;
+    else if (pr && pr.me && (inShow.indexOf(pr.me) >= 0 || pr.autoMe !== false)) S.person = pr.me;
+    else S.person = inShow[0] || '';
+  }
+  if (S.settings.show === sh.obj.show && S.settings.networks && S.settings.person === S.person) setRows(JSON.parse(JSON.stringify(S.settings.networks)));
+  else setRows(Logic.rowsFor(sh.obj, S.person, pr));
+  showPage('show'); render(); markDirty();
 }
 
 // ===================== actions =====================
@@ -372,17 +468,18 @@ function saveShow() {
   var sh = cur(), name = $('showName').value.trim() || 'Untitled show';
   var go = function (personName) {
     sh.obj.show = name;
-    var obj = Logic.merge(sh.obj, rows, personName);
+    var obj = Logic.merge(sh.obj, rows, personName, prefs());
     var file = sh.file || Logic.fileName(name);
     act('saveShow', { file: file, obj: obj }).then(function (r) {
       if (!r.ok) return toast(r.error || 'Could not save', true);
-      sh.obj = obj; sh.file = r.file || file; sh.dirty = false; sh.renamed = false;
+      sh.obj = obj; sh.file = r.file || file; sh.dirty = false; sh.renamed = false; sh.touched = false;
       if (personName) S.person = personName;
+      S.base = JSON.stringify(cleanRows());
       toast('Saved'); render();
     });
   };
   if (S.person || !rows.some(function (r) { return r.ip; })) return go(S.person);
-  sheet('Who are these IPs for?', 'Saving them as a person lets you pick them next time.', [{ label: 'Person', placeholder: 'e.g. Dwain - MacBook Pro' }]).then(function (v) { if (v) go(v[0] || ''); });
+  sheet('Who are these IPs for?', 'Saving them as a person lets you pick them next time.', [{ label: 'Person', value: (prefs() && prefs().me) || '', placeholder: 'e.g. Dwain - MacBook Pro' }]).then(function (v) { if (v) go(v[0] || ''); });
 }
 
 // ===================== events =====================
@@ -399,11 +496,11 @@ $('person').onchange = function () {
       if (!r || !r[0]) return renderPeople();
       var h = parseInt(r[1], 10); if (!(h >= 1 && h <= 254)) { toast('The last number must be 1-254', true); return renderPeople(); }
       var sh = cur(); sh.obj.people = (sh.obj.people || []).filter(function (p) { return p.name !== r[0]; }).concat([{ name: r[0], host: h }]);
-      S.person = r[0]; S.rows = Logic.rowsFor(sh.obj, S.person); sh.dirty = true; render();
+      S.person = r[0]; setRows(Logic.rowsFor(sh.obj, S.person, prefs())); sh.touched = true; render(); markDirty();
     });
     return;
   }
-  S.person = v; if (v) S.rows = Logic.rowsFor(cur().obj, v); renderNets(); markDirty();
+  S.person = v; if (v) setRows(Logic.rowsFor(cur().obj, v, prefs())); else S.base = ''; renderNets(); markDirty();
 };
 $('adapter').onchange = updateDot;
 $('refresh').onclick = function () { refreshAdapters(false); };
@@ -413,10 +510,11 @@ $('saveBtn').onclick = saveShow;
 $('revertBtn').onclick = function () { call('state').then(function (r) { var f = cur().file; S.shows = r.shows.map(function (x) { return { file: x.file, obj: x.obj, dirty: false }; }); var i = 0; S.shows.forEach(function (x, j) { if (x.file === f) i = j; }); selectShow(i); toast('Reverted'); }); };
 $('statusBtn').onclick = function () { $('act').open = true; act('status', payload(), '\u2014 Status'); };
 $('newShow').onclick = function () {
-  sheet('New show', 'Starts with CONTROL and d3Net. Add or change networks, then turn the trunk on - saving is optional.', [{ label: 'Show name', placeholder: 'e.g. Bad Bunny Tour' }]).then(function (v) {
+  var pr = prefs();
+  sheet('New show', (pr && pr.networks && pr.networks.length ? 'Starts with your networks from Preferences.' : 'Starts with CONTROL and d3Net.') + ' Change anything, then turn the trunk on - saving is optional.', [{ label: 'Show name', placeholder: 'e.g. Bad Bunny Tour' }]).then(function (v) {
     if (!v || !v[0]) return;
-    S.shows.push({ file: null, obj: Logic.blank(v[0]), dirty: true }); S.person = ''; selectShow(S.shows.length - 1, true);
-    S.rows = S.rows.map(function (r) { r.ip = ''; return r; }); renderNets();
+    S.shows.push({ file: null, obj: Logic.blank(v[0], pr), dirty: true });
+    S.person = (pr && pr.me) || ''; selectShow(S.shows.length - 1, true);
   });
 };
 $('delShow').onclick = function () {
@@ -430,6 +528,100 @@ $('delShow').onclick = function () {
 $('importShow').onclick = function () { act('importShow', {}).then(function (r) { if (r.shows) { S.shows = r.shows.map(function (x) { return { file: x.file, obj: x.obj, dirty: false }; }); var i = 0; S.shows.forEach(function (x, j) { if (x.file === r.file) i = j; }); selectShow(i); toast('Imported'); } }); };
 $('openFolder').onclick = function () { call('openFolder'); };
 
+// ===================== preferences =====================
+function showPage(pg) {
+  S.page = pg;
+  $('showPage').style.display = pg === 'show' ? '' : 'none';
+  $('prefsPage').style.display = pg === 'prefs' ? '' : 'none';
+  $('prefsItem').className = 'show' + (pg === 'prefs' ? ' sel' : '');
+  if (pg === 'prefs') { Array.prototype.forEach.call(document.querySelectorAll('#shows .show'), function (d) { d.classList.remove('sel'); }); renderPrefs(); }
+  else renderShows();
+}
+function editPrefs() { if (!S.settings.prefs) S.settings.prefs = Logic.firstPrefs(cur() && cur().obj, S.settings); return S.settings.prefs; }
+var prefsT;
+function savePrefs() {
+  clearTimeout(prefsT);
+  prefsT = setTimeout(function () {
+    var pr = JSON.parse(JSON.stringify(S.settings.prefs));
+    pr.networks = pr.networks.filter(function (n) { return String(n.label || '').trim(); }).map(function (n) { return { label: String(n.label).trim(), vlan: /^\d+$/.test(String(n.vlan).trim()) ? +n.vlan : 0, name: String(n.name || '').trim(), subnet: Logic.validSubnet(n.subnet) ? Logic.normSubnet(n.subnet) : '', ip: Logic.validIp(String(n.ip || '').trim()) ? String(n.ip).trim() : '' }; });
+    pr.me = String(pr.me || '').trim(); pr.host = /^\d+$/.test(String(pr.host).trim()) && +pr.host >= 1 && +pr.host <= 254 ? String(+pr.host) : '';
+    call('savePrefs', { prefs: pr }).then(function (r) { if (r.ok === false) return toast(r.error || 'Could not save preferences', true); var e = $('saved'); e.className = 'show'; setTimeout(function () { e.className = ''; }, 1400); });
+  }, 500);
+}
+function hostExample() {
+  var pr = prefs() || {}, h = String(pr.host || '').trim(), ok = /^\d+$/.test(h) && +h >= 1 && +h <= 254;
+  var ex = (pr.networks || []).filter(function (n) { return n.subnet && !n.ip; }).slice(0, 3).map(function (n) { return Logic.first3(n.subnet) + '.' + (ok ? +h : 'x'); });
+  $('pHostEx').textContent = h && !ok ? 'Use a number from 1 to 254.' : ex.length ? 'Gives ' + ex.join(', ') + (pr.networks.length > 3 ? '\u2026' : '') : 'The last part of every IP, e.g. 100.';
+  $('pHost').className = 'field short' + (h && !ok ? ' bad' : '');
+}
+function renderPrefs() {
+  var pr = prefs() || Logic.firstPrefs(cur() && cur().obj, S.settings);
+  $('pMe').value = pr.me || ''; $('pHost').value = pr.host || '';
+  $('pAuto').checked = pr.autoMe !== false; $('pNames').checked = !!pr.useMyNames;
+  var sel = $('pAdapter'); sel.innerHTML = '';
+  var opts = [{ v: '', t: 'Whichever is connected' }].concat(S.adapters.map(function (a) { return { v: a.dev, t: a.port }; }));
+  if (pr.adapter && !S.adapters.some(function (a) { return a.dev === pr.adapter; })) opts.push({ v: pr.adapter, t: pr.adapter + ' (not plugged in)' });
+  opts.forEach(function (o) { var e = document.createElement('option'); e.value = o.v; e.textContent = o.t; sel.appendChild(e); });
+  sel.value = pr.adapter || '';
+  $('pVersion').textContent = (S.version ? 'Version ' + S.version : '') + (S.showsDir ? '  \u00b7  Shows: ' + S.showsDir : '');
+  renderPrefNets(pr); hostExample();
+}
+function renderPrefNets(pr) {
+  var box = $('pNets'); box.innerHTML = '';
+  (pr.networks || []).forEach(function (r, i) {
+    var d = document.createElement('div'); d.className = 'net';
+    d.innerHTML = '<div class="vlan' + (+r.vlan === 0 ? ' untag' : '') + '"><b>' + (+r.vlan === 0 ? 'UNTAG' : 'VLAN') + '</b><input data-k="vlan" value="' + esc(r.vlan) + '"></div>' +
+      '<input data-k="label" value="' + esc(r.label) + '" placeholder="Network">' +
+      '<input data-k="name" value="' + esc(r.name) + '" placeholder="Adapter name">' +
+      '<input data-k="subnet" class="ip" value="' + esc(r.subnet || '') + '" placeholder="10.0.10.0/24">' +
+      '<input data-k="ip" class="ip" value="' + esc(r.ip || '') + '" placeholder="auto">' +
+      '<button class="del" title="Remove">&minus;</button>';
+    Array.prototype.forEach.call(d.querySelectorAll('input'), function (inp) {
+      inp.spellcheck = false; checkPref(inp);
+      inp.oninput = function () {
+        var k = inp.getAttribute('data-k'); editPrefs().networks[i][k] = inp.value; checkPref(inp);
+        if (k === 'vlan') { var v = d.querySelector('.vlan'), z = inp.value.trim() === '0'; v.className = 'vlan' + (z ? ' untag' : ''); v.querySelector('b').textContent = z ? 'UNTAG' : 'VLAN'; }
+        if (k === 'subnet' || k === 'ip') hostExample();
+        savePrefs();
+      };
+    });
+    d.querySelector('.del').onclick = function () { editPrefs().networks.splice(i, 1); renderPrefNets(prefs()); hostExample(); savePrefs(); };
+    box.appendChild(d);
+  });
+}
+function checkPref(inp) {
+  var k = inp.getAttribute('data-k'), v = inp.value.trim(), bad = false;
+  if (k === 'vlan') bad = !/^\d+$/.test(v) || +v > 4094;
+  if (k === 'subnet') bad = !Logic.validSubnet(v);
+  if (k === 'ip') bad = v !== '' && !Logic.validIp(v);
+  if (k === 'label') bad = v === '';
+  inp.className = (k === 'subnet' || k === 'ip' ? 'ip' : '') + (bad ? ' bad' : '');
+}
+function prefsChanged() { savePrefs(); }
+$('prefsItem').onclick = function () { showPage('prefs'); };
+$('pMe').oninput = function () { editPrefs().me = this.value; prefsChanged(); };
+$('pHost').oninput = function () { editPrefs().host = this.value.trim(); hostExample(); prefsChanged(); };
+$('pAdapter').onchange = function () { editPrefs().adapter = this.value; prefsChanged(); };
+$('pAuto').onchange = function () { editPrefs().autoMe = this.checked; prefsChanged(); };
+$('pNames').onchange = function () { editPrefs().useMyNames = this.checked; prefsChanged(); };
+$('pAdd').onclick = function () {
+  var pr = editPrefs(), used = pr.networks.map(function (r) { return +r.vlan; }), v = 10; while (used.indexOf(v) >= 0) v += 10;
+  pr.networks.push({ label: '', vlan: v, name: '', subnet: '', ip: '' }); renderPrefNets(pr);
+  var ins = $('pNets').lastChild.querySelectorAll('input'); if (ins[1]) ins[1].focus();
+};
+$('pFromShow').onclick = function () {
+  var sh = cur(); if (!sh) return;
+  var pr = editPrefs(), old = {}; pr.networks.forEach(function (n) { old[String(n.label).toLowerCase()] = n; });
+  pr.networks = (sh.obj.networks || []).map(function (n) { var o = old[String(n.label).toLowerCase()] || {}; return { label: n.label, vlan: +n.vlan, name: n.name, subnet: n.subnet || '', ip: o.ip || '' }; });
+  renderPrefs(); savePrefs(); toast('Copied ' + pr.networks.length + ' networks from ' + sh.obj.show);
+};
+$('pStarter').onclick = function () {
+  sheet('Use the starter set?', 'Replaces My networks with CONTROL, d3Net, sACN and Media (disguise-style names A/B/C). Your name and number stay.').then(function (ok) {
+    if (!ok) return; editPrefs().networks = Logic.starterPrefs().networks; renderPrefs(); savePrefs();
+  });
+};
+document.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); showPage('prefs'); } });
+
 // ===================== start =====================
 call('state').then(function (r) {
   S.settings = r.settings || {}; S.adapters = r.adapters || [];
@@ -437,6 +629,7 @@ call('state').then(function (r) {
   if (!S.shows.length) S.shows.push({ file: null, obj: Logic.blank('New show'), dirty: true });
   var i = 0; S.shows.forEach(function (x, j) { if (S.settings.show && x.obj.show === S.settings.show) i = j; });
   if (isOn()) S.applied = JSON.stringify(S.settings.networks || []);
+  S.version = r.version || ''; S.showsDir = r.showsDir || '';
   renderAdapters(); selectShow(i);
   log('Shows folder: ' + (r.showsDir || '') + (r.version ? '   \u00b7   Trunk Tool ' + r.version : ''));
 });
