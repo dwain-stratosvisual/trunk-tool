@@ -43,8 +43,8 @@ What Trunk mode changes on the adapter (and Normal mode puts back): Jumbo Packet
 
 1. Double-click **`mac/TrunkTool.command`**. The first time macOS may block it: right-click > **Open** > **Open**.
    If macOS says it "is not allowed to open documents in Terminal", see Troubleshooting below, or run it from Terminal: `bash <folder>/mac/TrunkTool.command`.
-2. A menu opens. Click **Show**, **Person** and **Adapter** to choose, and **Names and IPs** to change any network.
-3. Click **Trunk mode (apply VLANs)** and enter your Mac password.
+2. A window opens. Pick the **Show**, **Person** and **Adapter**, and click any cell in the **Networks** table to change a label, VLAN, name or IP (**+ Add VLAN** / **✕** to add or remove).
+3. Click **Trunk mode — apply VLANs** and enter your Mac password. The log at the bottom shows what changed; **Status** shows each VLAN's device and IP.
 
 **Normal mode** removes the VLANs, puts the adapter's original name back and sets it to DHCP.
 Want it in the Dock? Run **`mac/Build_Mac_App.command`** once - it makes `Trunk Tool.app` in the `mac` folder (keep it there).
