@@ -1,0 +1,229 @@
+// =====================================================================================
+//  TRUNK TOOL for macOS
+//  Runs as "Trunk Tool.app" (built by GitHub Actions) or from mac/TrunkTool.command.
+//  The window is src/ui.html (built into this file as UI_HTML).
+// =====================================================================================
+ObjC.import('Foundation');
+ObjC.import('AppKit');
+ObjC.import('WebKit');
+var app = Application.currentApplication();
+app.includeStandardAdditions = true;
+
+var VERSION = '__VERSION__';
+var HOME = $.NSHomeDirectory().js;
+var DATA_DIR = HOME + '/Library/Application Support/TrunkTool';
+var SETTINGS = DATA_DIR + '/settings.json';
+var SHOWS_DIR = HOME + '/Documents/Trunk Tool/Shows';
+var BUNDLED_SHOWS = '';   // shows that ship with the tool (copied into SHOWS_DIR the first time)
+
+// ---------- files and shell ----------
+function readText(p) { var s = $.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null); return s.isNil() ? null : s.js; }
+function writeText(p, t) { return $(t).writeToFileAtomicallyEncodingError(p, true, $.NSUTF8StringEncoding, null); }
+function exists(p) { return $.NSFileManager.defaultManager.fileExistsAtPath(p); }
+function mkdirs(p) { $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(p, true, $(), null); }
+function listDir(p) { var a = $.NSFileManager.defaultManager.contentsOfDirectoryAtPathError(p, null); return a.isNil() ? [] : a.js.map(function (x) { return x.js; }); }
+function readJson(p) { var t = readText(p); if (!t) return null; try { return JSON.parse(t.replace(/^\uFEFF/, '')); } catch (e) { return null; } }
+function parentDir(p) { return p.replace(/\/[^\/]*\/?$/, ''); }
+function sh(cmd) { try { return app.doShellScript(cmd).replace(/\r/g, '\n'); } catch (e) { return ''; } }   // doShellScript uses \r line endings
+function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+function safeFile(f) { f = String(f || 'show.json').split('/').pop().replace(/[^A-Za-z0-9 ._-]/g, '-'); return /\.json$/i.test(f) ? f : f + '.json'; }
+
+// ---------- shows ----------
+function seedShows() {
+  mkdirs(SHOWS_DIR);
+  if (!BUNDLED_SHOWS) return;
+  listDir(BUNDLED_SHOWS).forEach(function (f) {
+    if (/\.json$/i.test(f) && f[0] !== '_' && !exists(SHOWS_DIR + '/' + f)) writeText(SHOWS_DIR + '/' + f, readText(BUNDLED_SHOWS + '/' + f));
+  });
+}
+function loadShows() {
+  return listDir(SHOWS_DIR).filter(function (f) { return /\.json$/i.test(f) && f[0] !== '_'; }).sort().map(function (f) {
+    var o = readJson(SHOWS_DIR + '/' + f); return (o && o.networks) ? { file: f, obj: o } : null;
+  }).filter(Boolean);
+}
+
+// ---------- adapters ----------
+function adapters() {
+  var out = [], port = null;
+  sh('networksetup -listallhardwareports').split('\n').forEach(function (l) {
+    l = l.trim();
+    var m = /^Hardware Port: (.*)$/.exec(l); if (m) { port = m[1]; return; }
+    m = /^Device: (en\d+)$/.exec(l);
+    if (m && port && !/Wi-Fi|Bluetooth|Thunderbolt Bridge|^Thunderbolt \d/.test(port)) {
+      var ifc = sh('ifconfig ' + m[1] + ' 2>/dev/null');
+      var sp = (/media: autoselect \(([^ <)]*)/.exec(ifc) || [])[1] || '';
+      sp = sp.replace(/^(\d+)Gbase.*/, '$1 Gb/s').replace(/^(\d+)base.*/, '$1 Mb/s').replace(/^1000 Mb\/s$/, '1 Gb/s');
+      out.push({ dev: m[1], port: port + ' (' + m[1] + ')', portName: port, up: /status: active/.test(ifc), speed: sp });
+    }
+  });
+  return out.sort(function (a, b) { return (b.up ? 1 : 0) - (a.up ? 1 : 0); });
+}
+
+// ---------- admin shell ----------
+var SH_HELPERS = [
+  'svc_for_dev() { networksetup -listnetworkserviceorder | awk -v d="$1" \'/^\\([0-9*]+\\) /{n=$0; sub(/^\\([0-9*]+\\) /,"",n)} index($0,"Device: " d ")"){print n; exit}\'; }',
+  'vlan_dev() { networksetup -listVLANs | awk -v n="$1" \'/User Defined Name:/{sub(/.*Name: /,""); c=($0==n)} c && /Port\\):/{print $NF; exit}\'; }',
+  'remove_tags() { networksetup -listVLANs | awk \'/User Defined Name:/{sub(/.*Name: /,""); n=$0} /Parent Device:/{p=$NF} /^Tag:/{print n"|"p"|"$NF}\' | sort -u | while IFS="|" read -r n p t; do case " $1 " in *" $t "*) echo "Removing VLAN $t ($n on $p)"; networksetup -deleteVLAN "$n" "$p" "$t";; esac; done; }'
+].join('\n');
+function runAdmin(script) {
+  var f = '/tmp/trunktool_' + Date.now() + '.sh';
+  writeText(f, '#!/bin/bash\n' + SH_HELPERS + '\n' + script + '\n');
+  try { return { ok: true, text: app.doShellScript('/bin/bash ' + q(f) + ' 2>&1; rm -f ' + q(f), { administratorPrivileges: true, withPrompt: 'Trunk Tool wants to change your network settings.' }).replace(/\r/g, '\n') }; }
+  catch (e) { sh('rm -f ' + q(f)); return { ok: false, text: 'Cancelled or failed: ' + e.message, error: /cancel/i.test(e.message) ? 'Cancelled' : 'Failed - see Activity' }; }
+}
+
+// ---------- settings ----------
+function loadSettings() { return readJson(SETTINGS) || {}; }
+function saveSettings(s) { mkdirs(DATA_DIR); writeText(SETTINGS, JSON.stringify(s, null, 2)); }
+
+// ---------- trunk / normal / status ----------
+function clean(t) { return String(t).replace(/["$`\\]/g, ''); }
+function trunk(s) {
+  var tagged = s.networks.filter(function (n) { return +n.vlan > 0; });
+  var tags = tagged.map(function (n) { return +n.vlan; });
+  var L = ['remove_tags ' + q((s.lastTags || []).concat(tags).join(' '))];
+  tagged.forEach(function (n) {
+    var name = (n.name && n.name !== '-') ? n.name : (n.label || 'VLAN ' + n.vlan);
+    L.push('echo "VLAN ' + n.vlan + '  ' + clean(name) + '  ->  ' + (n.ip || 'no IP') + '"');
+    L.push('networksetup -createVLAN ' + q(name) + ' ' + q(s.adapter) + ' ' + (+n.vlan));
+    L.push('d=$(vlan_dev ' + q(name) + '); svc=$(svc_for_dev "$d")');
+    L.push('[ -z "$svc" ] && { networksetup -createnetworkservice ' + q(name) + ' "$d"; svc=' + q(name) + '; }');
+    L.push('[ "$svc" != ' + q(name) + ' ] && networksetup -renamenetworkservice "$svc" ' + q(name) + ' && svc=' + q(name));
+    L.push(n.ip ? 'networksetup -setmanual "$svc" ' + q(n.ip) + ' 255.255.255.0' : 'networksetup -setv4off "$svc"');
+  });
+  var u = s.networks.filter(function (n) { return +n.vlan === 0; })[0];
+  L.push('base=$(svc_for_dev ' + q(s.adapter) + ')');
+  if (u) {
+    if (u.name && u.name !== '-') L.push('[ -n "$base" ] && [ "$base" != ' + q(u.name) + ' ] && networksetup -renamenetworkservice "$base" ' + q(u.name) + ' && base=' + q(u.name));
+    L.push('echo "Untagged  ' + clean(u.name || '') + '  ->  ' + (u.ip || 'no IP') + '"');
+    L.push(u.ip ? '[ -n "$base" ] && networksetup -setmanual "$base" ' + q(u.ip) + ' 255.255.255.0' : '[ -n "$base" ] && networksetup -setv4off "$base"');
+  } else L.push('[ -n "$base" ] && networksetup -setv4off "$base"');
+  L.push('sleep 2; echo "Trunk is on."');
+  var r = runAdmin(L.join('\n'));
+  if (r.ok) { s.lastTags = tags; s.mode = 'Trunk'; }
+  saveSettings(s); r.settings = s; return r;
+}
+function normal(s) {
+  var tags = (s.lastTags || []).concat((s.networks || []).filter(function (n) { return +n.vlan > 0; }).map(function (n) { return +n.vlan; }));
+  var port = s.adapterPortName || String(s.adapterPort || '').replace(/ \(en\d+\)$/, '');
+  var r = runAdmin(['remove_tags ' + q(tags.join(' ')),
+    'base=$(svc_for_dev ' + q(s.adapter) + ')',
+    '[ -n "$base" ] && [ -n ' + q(port) + ' ] && [ "$base" != ' + q(port) + ' ] && networksetup -renamenetworkservice "$base" ' + q(port) + ' && base=' + q(port),
+    '[ -n "$base" ] && networksetup -setdhcp "$base" && echo "$base is a normal adapter again (DHCP)."'].join('\n'));
+  if (r.ok) s.mode = 'Normal';
+  saveSettings(s); r.settings = s; return r;
+}
+function status(s) {
+  if (!s.adapter) return 'Pick an adapter first.';
+  var ifc = sh('ifconfig ' + s.adapter + ' 2>/dev/null');
+  var lines = ['Adapter ' + s.adapter + ': ' + (/status: active/.test(ifc) ? 'connected' : 'NO LINK - check the cable and that it is in a trunk port')];
+  var vl = sh('networksetup -listVLANs');
+  (s.networks || []).forEach(function (n) {
+    var dev = s.adapter;
+    if (+n.vlan) { var m = new RegExp('User Defined Name: ' + String(n.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\n[^\\n]*\\n[^\\n]*Port\\): (vlan\\d+)').exec(vl); dev = m ? m[1] : ''; }
+    var ip = dev ? sh('ifconfig ' + dev + ' 2>/dev/null | awk \'/inet /{print $2; exit}\'') : '';
+    lines.push('  ' + (+n.vlan ? 'VLAN ' + n.vlan : 'Untagged') + '   ' + n.name + '   ' + (dev || 'missing') + '   ' + (ip || '-'));
+  });
+  return lines.join('\n');
+}
+
+// ---------- messages from the window ----------
+function fromPayload(d) {
+  var s = loadSettings();
+  if (d.adapter) { s.adapter = d.adapter; s.adapterPort = d.adapterPort; var a = adapters().filter(function (x) { return x.dev === d.adapter; })[0]; if (a) s.adapterPortName = a.portName; }
+  if (d.show) { s.show = d.show; s.person = d.person; s.networks = d.networks; }
+  return s;
+}
+function handle(msg) {
+  var d = msg.data || {};
+  switch (msg.action) {
+    case 'state': return { shows: loadShows(), settings: loadSettings(), adapters: adapters(), showsDir: SHOWS_DIR, version: VERSION, platform: 'mac' };
+    case 'adapters': return { adapters: adapters() };
+    case 'trunk': return trunk(fromPayload(d));
+    case 'normal': { var s = fromPayload(d); if (!s.adapter) return { ok: false, error: 'Pick the adapter first.' }; return normal(s); }
+    case 'status': { var s2 = loadSettings(); return { text: status(s2.adapter ? s2 : fromPayload(d)) }; }
+    case 'saveShow': { mkdirs(SHOWS_DIR); var f = safeFile(d.file); return writeText(SHOWS_DIR + '/' + f, JSON.stringify(d.obj, null, 2)) ? { ok: true, file: f } : { ok: false, error: 'Could not write ' + f }; }
+    case 'deleteShow': {
+      var p = SHOWS_DIR + '/' + safeFile(d.file);
+      var ok = $.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(p), null, null);
+      return { ok: !!ok || !exists(p) };
+    }
+    case 'importShow': {
+      var src; try { src = app.chooseFile({ withPrompt: 'Pick a show file (.json) to add:', ofType: ['public.json', 'json'] }).toString(); } catch (e) { return { text: 'Import cancelled.' }; }
+      var o = readJson(src); if (!o || !o.networks) return { text: 'That file is not a Trunk Tool show.' };
+      var name = safeFile(src.split('/').pop()); mkdirs(SHOWS_DIR); writeText(SHOWS_DIR + '/' + name, JSON.stringify(o, null, 2));
+      return { shows: loadShows(), file: name, text: 'Imported ' + name };
+    }
+    case 'openFolder': mkdirs(SHOWS_DIR); sh('open ' + q(SHOWS_DIR)); return {};
+  }
+  return { text: 'Unknown action ' + msg.action };
+}
+
+// =====================================================================================
+//  WINDOW
+// =====================================================================================
+var UI_HTML = __UI_HTML__;
+var webView = null;
+var BRIDGE_DEF = {
+  name: 'TrunkToolBridge',
+  methods: {
+    'userContentController:didReceiveScriptMessage:': {
+      types: ['void', ['id', 'id']],
+      implementation: function (controller, message) {
+        var msg = JSON.parse(ObjC.unwrap(message.body)), res;
+        try { res = handle(msg); } catch (e) { res = { ok: false, text: 'Error: ' + e.message, error: e.message }; }
+        // The completion handler must be a real function - a null one crashes osascript
+        webView.evaluateJavaScriptCompletionHandler('TT.reply(' + msg.id + ',' + JSON.stringify(res) + ')', function (r, e) {});
+      }
+    },
+    'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApp.terminate(null); } }
+  }
+};
+function registerBridge() {   // protocols are optional - some macOS versions haven't loaded them yet
+  try { var d = {}; for (var k in BRIDGE_DEF) d[k] = BRIDGE_DEF[k]; d.protocols = ['WKScriptMessageHandler', 'NSWindowDelegate']; ObjC.registerSubclass(d); }
+  catch (e) { ObjC.registerSubclass(BRIDGE_DEF); }
+}
+function menuItem(menu, title, key, sel) { menu.addItem($.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, sel, key)); }
+function buildMenus() {
+  var bar = $.NSMenu.alloc.init;
+  var a = $.NSMenuItem.alloc.init; bar.addItem(a);
+  var am = $.NSMenu.alloc.init; menuItem(am, 'Hide Trunk Tool', 'h', 'hide:'); menuItem(am, 'Quit Trunk Tool', 'q', 'terminate:'); a.setSubmenu(am);
+  var e = $.NSMenuItem.alloc.init; bar.addItem(e);
+  var em = $.NSMenu.alloc.initWithTitle('Edit');
+  menuItem(em, 'Undo', 'z', 'undo:'); menuItem(em, 'Cut', 'x', 'cut:'); menuItem(em, 'Copy', 'c', 'copy:'); menuItem(em, 'Paste', 'v', 'paste:'); menuItem(em, 'Select All', 'a', 'selectAll:');
+  e.setSubmenu(em);
+  $.NSApp.setMainMenu(bar);
+}
+function showWindow(standalone) {
+  var nsapp = $.NSApplication.sharedApplication;
+  nsapp.setActivationPolicy(0);
+  buildMenus();
+  var wk = $.WKWebView;   // load WebKit
+  registerBridge();
+  var bridge = $.TrunkToolBridge.alloc.init;
+  var config = $.WKWebViewConfiguration.alloc.init;
+  config.userContentController.addScriptMessageHandlerName(bridge, 'tt');
+  var rect = $.NSMakeRect(0, 0, 1000, 720);
+  var win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(rect, 1 | 2 | 4 | 8, 2, false);   // titled, closable, miniaturizable, resizable
+  win.title = 'Trunk Tool';
+  win.minSize = $.NSMakeSize(860, 600);
+  win.delegate = bridge;
+  win.releasedWhenClosed = false;
+  webView = $.WKWebView.alloc.initWithFrameConfiguration(rect, config);
+  webView.autoresizingMask = 2 | 16;
+  win.contentView = webView;
+  webView.loadHTMLStringBaseURL(UI_HTML, $.NSURL.URLWithString('about:blank'));
+  win.center;
+  win.makeKeyAndOrderFront(null);
+  nsapp.activateIgnoringOtherApps(true);
+  if (standalone) nsapp.run;   // osascript needs its own run loop; the .app already has one
+}
+
+function run(argv) {
+  var proc = $.NSProcessInfo.processInfo.processName.js;
+  var fromCommand = proc === 'osascript';
+  if (fromCommand) BUNDLED_SHOWS = parentDir(argv && argv[0] ? argv[0] : '.') + '/shows';
+  else BUNDLED_SHOWS = app.pathTo(this).toString() + '/Contents/Resources/shows';
+  try { seedShows(); showWindow(fromCommand); }
+  catch (e) { app.displayAlert('Trunk Tool could not open its window', { message: String(e) + '\n\nPlease send this message to Dwain.' }); }
+}

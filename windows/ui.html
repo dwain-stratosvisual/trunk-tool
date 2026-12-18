@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark">
+<title>Trunk Tool</title>
+<style>
+:root{
+ --bg:#f5f5f7;--side:#e8e8ed;--card:#ffffff;--line:#e5e5ea;--text:#1d1d1f;--dim:#6e6e73;--faint:#aeaeb2;
+ --accent:#0a84ff;--green:#30d158;--red:#ff3b30;--field:#f2f2f7;--sel:#0a84ff;--shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 .5px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){:root{
+ --bg:#1e1e1e;--side:#262626;--card:#2c2c2e;--line:#3a3a3c;--text:#f5f5f7;--dim:#98989d;--faint:#636366;
+ --field:#3a3a3c;--shadow:0 0 0 .5px rgba(255,255,255,.06);}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+/* ---------- sidebar ---------- */
+aside{width:230px;background:var(--side);display:flex;flex-direction:column;border-right:.5px solid var(--line)}
+aside h3{margin:18px 18px 6px;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.3px}
+#shows{flex:1;overflow:auto;padding:0 10px}
+.show{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:7px;cursor:default;margin-bottom:1px}
+.show .ico{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#5e5ce6,#0a84ff);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;flex:none}
+.show .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.show .dot{width:6px;height:6px;border-radius:50%;background:var(--faint);display:none}
+.show.dirty .dot{display:block}
+.show.on .ico{background:linear-gradient(135deg,#30d158,#0fb36d)}
+.show.sel{background:var(--sel);color:#fff}
+.show.sel .dot{background:#fff}
+.sidebar-bar{display:flex;align-items:center;gap:2px;padding:8px 10px;border-top:.5px solid var(--line)}
+.sq{width:28px;height:24px;border:none;border-radius:6px;background:transparent;font-size:17px;line-height:1;color:var(--dim)}
+.sq:hover{background:rgba(127,127,127,.15);color:var(--text)}
+.sidebar-bar .sp{flex:1}
+.link{border:none;background:none;color:var(--accent);font-size:12.5px;padding:4px 6px;border-radius:6px}
+.link:hover{background:rgba(10,132,255,.1)}
+/* ---------- main ---------- */
+main{flex:1;overflow:auto;padding:26px 34px 30px}
+.wrap{max-width:760px;margin:0 auto}
+.title{display:flex;align-items:baseline;gap:12px}
+#showName{font-size:26px;font-weight:700;letter-spacing:-.3px;border:none;background:transparent;padding:2px 6px;margin-left:-6px;border-radius:7px;width:100%;outline:none;-webkit-user-select:text;user-select:text}
+#showName:hover{background:rgba(127,127,127,.08)}
+#showName:focus{background:var(--card);box-shadow:0 0 0 3px rgba(10,132,255,.35)}
+#notes{color:var(--dim);font-size:12.5px;margin:2px 0 18px;min-height:4px}
+.group-title{font-size:12px;font-weight:600;color:var(--dim);margin:22px 4px 7px;letter-spacing:.2px}
+.card{background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:46px}
+.row+.row{border-top:.5px solid var(--line)}
+.row .lbl{flex:1}
+.row .sub{color:var(--dim);font-size:12.5px}
+/* trunk hero */
+.hero{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.hero .big{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:var(--field);color:var(--dim);flex:none;transition:.2s}
+.hero.on .big{background:linear-gradient(135deg,#30d158,#0fb36d);color:#fff}
+.hero .txt{flex:1}
+.hero .t1{font-size:16px;font-weight:600}
+.hero .t2{color:var(--dim);font-size:13px}
+/* switch */
+.switch{position:relative;width:51px;height:31px;flex:none}
+.switch input{display:none}
+.switch span{position:absolute;inset:0;border-radius:31px;background:rgba(120,120,128,.32);transition:.2s}
+.switch span:before{content:"";position:absolute;width:27px;height:27px;left:2px;top:2px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s}
+.switch input:checked+span{background:var(--green)}
+.switch input:checked+span:before{transform:translateX(20px)}
+.switch.busy span{opacity:.5}
+/* popups */
+select{appearance:none;-webkit-appearance:none;border:none;background:var(--field) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='12'><path d='M2 4.5l3-3 3 3M2 7.5l3 3 3-3' fill='none' stroke='%238e8e93' stroke-width='1.4' stroke-linecap='round'/></svg>") no-repeat right 9px center;padding:6px 28px 6px 11px;border-radius:7px;max-width:380px;min-width:200px;text-overflow:ellipsis;outline:none}
+select:focus{box-shadow:0 0 0 3px rgba(10,132,255,.35)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.status-dot.up{background:var(--green)}
+/* networks */
+.nethead,.net{display:grid;grid-template-columns:96px 1.1fr 1.4fr 1.1fr 26px;gap:10px;align-items:center;padding:0 16px}
+.nethead{font-size:11.5px;color:var(--dim);font-weight:500;padding-top:10px;padding-bottom:6px}
+.net{min-height:44px;border-top:.5px solid var(--line)}
+.net input{border:none;background:transparent;padding:6px 8px;margin-left:-8px;border-radius:6px;outline:none;width:100%;-webkit-user-select:text;user-select:text}
+.net input:hover{background:var(--field)}
+.net input:focus{background:var(--field);box-shadow:0 0 0 3px rgba(10,132,255,.35)}
+.net input.ip{font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px}
+.net input.bad{box-shadow:0 0 0 2px var(--red)!important;background:rgba(255,59,48,.08)}
+.vlan{display:flex;align-items:center;gap:4px;background:var(--field);border-radius:20px;padding:0 4px 0 10px;width:88px}
+.vlan b{font-size:11px;color:var(--dim);font-weight:600}
+.vlan input{width:46px;margin:0;padding:4px 4px;text-align:left;font-weight:600}
+.vlan input:hover,.vlan input:focus{background:transparent;box-shadow:none}
+.vlan.untag b{color:var(--accent)}
+.del{width:22px;height:22px;border-radius:50%;border:none;background:transparent;color:var(--faint);font-size:16px;line-height:1;opacity:0}
+.net:hover .del{opacity:1}
+.del:hover{background:var(--red);color:#fff}
+.addrow{display:flex;align-items:center;gap:8px;padding:11px 16px;border-top:.5px solid var(--line);color:var(--accent);cursor:pointer}
+.addrow:hover{background:rgba(10,132,255,.06)}
+.hint{color:var(--dim);font-size:12px;margin:8px 4px 0}
+/* buttons */
+.bar{display:flex;align-items:center;gap:10px;margin-top:22px}
+.bar .sp{flex:1}
+.btn{border:none;border-radius:7px;padding:6px 14px;background:var(--card);box-shadow:var(--shadow)}
+.btn:hover{filter:brightness(.97)}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default;filter:none}
+.btn.apply{background:var(--green);color:#fff;box-shadow:none;font-weight:600}
+/* activity */
+details{margin-top:18px}
+summary{color:var(--dim);font-size:12.5px;cursor:pointer;list-style:none;padding:4px}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"\25B8  "}
+details[open] summary:before{content:"\25BE  "}
+#log{margin-top:6px;background:var(--card);box-shadow:var(--shadow);border-radius:10px;padding:10px 14px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--dim);white-space:pre-wrap;max-height:180px;overflow:auto;-webkit-user-select:text;user-select:text}
+/* toast + sheet */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:rgba(40,40,42,.92);color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;max-width:70%}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.err{background:rgba(200,30,30,.95)}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.25);display:none;align-items:flex-start;justify-content:center;padding-top:90px}
+.veil.show{display:flex}
+.sheet{background:var(--card);border-radius:14px;width:380px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.sheet h4{margin:0 0 4px;font-size:15px}
+.sheet p{margin:0 0 14px;color:var(--dim);font-size:13px}
+.sheet label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+.sheet input{width:100%;border:none;background:var(--field);border-radius:7px;padding:8px 10px;outline:none;-webkit-user-select:text;user-select:text}
+.sheet input:focus{box-shadow:0 0 0 3px rgba(10,132,255,.35)}
+.sheet .bar{margin-top:18px}
+.empty{color:var(--dim);text-align:center;padding:60px 0}
+</style></head>
+<body>
+<aside>
+ <h3>SHOWS</h3>
+ <div id="shows"></div>
+ <div class="sidebar-bar">
+  <button class="sq" id="newShow" title="New show">+</button>
+  <button class="sq" id="delShow" title="Delete show">&minus;</button>
+  <span class="sp"></span>
+  <button class="link" id="importShow" title="Add a show file someone sent you">Import</button>
+  <button class="link" id="openFolder" title="Open the folder with the show files">Folder</button>
+ </div>
+</aside>
+<main><div class="wrap" id="page">
+ <div class="title"><input id="showName" spellcheck="false" title="Click to rename the show"></div>
+ <div id="notes"></div>
+
+ <div class="card hero" id="hero">
+  <div class="big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg></div>
+  <div class="txt"><div class="t1" id="heroTitle">VLAN Trunk</div><div class="t2" id="heroSub">Off</div></div>
+  <button class="btn apply" id="applyBtn" style="display:none">Apply Changes</button>
+  <label class="switch" id="sw"><input type="checkbox" id="trunkSwitch"><span></span></label>
+ </div>
+
+ <div class="group-title">This computer</div>
+ <div class="card">
+  <div class="row"><span class="lbl">Person</span><select id="person"></select></div>
+  <div class="row"><span class="status-dot" id="adDot"></span><span class="lbl">Adapter</span><select id="adapter"></select><button class="sq" id="refresh" title="Look for adapters again">&#x21bb;</button></div>
+ </div>
+
+ <div class="group-title">Networks</div>
+ <div class="card">
+  <div class="nethead"><span>VLAN</span><span>Network</span><span>Adapter name</span><span>IP address</span><span></span></div>
+  <div id="nets"></div>
+  <div class="addrow" id="addNet"><span style="font-size:18px;line-height:1">+</span> Add Network</div>
+ </div>
+ <div class="hint">VLAN 0 = untagged. Mask 255.255.255.0 &middot; no router, so internet stays on Wi-Fi. Leave an IP empty for no IP.</div>
+
+ <div class="bar">
+  <button class="btn" id="statusBtn">Check Status</button>
+  <span class="sp"></span>
+  <button class="btn" id="revertBtn">Revert</button>
+  <button class="btn primary" id="saveBtn">Save Show</button>
+ </div>
+ <details id="act"><summary>Activity</summary><div id="log"></div></details>
+</div></main>
+
+<div class="veil" id="veil"><div class="sheet">
+ <h4 id="shTitle"></h4><p id="shText"></p><div id="shFields"></div>
+ <div class="bar"><span class="sp"></span><button class="btn" id="shCancel">Cancel</button><button class="btn primary" id="shOk">OK</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+// ===================== bridge (Mac: WKWebView, Windows: WebView2) =====================
+var pending = {}, seq = 0;
+function call(action, data) {
+  return new Promise(function (ok) {
+    var id = ++seq; pending[id] = ok;
+    var m = JSON.stringify({ id: id, action: action, data: data || {} });
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tt) window.webkit.messageHandlers.tt.postMessage(m);
+    else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(m);
+    else ok({ text: 'No app bridge' });
+  });
+}
+window.TT = { reply: function (id, res) { var f = pending[id]; delete pending[id]; if (f) f(res || {}); } };
+if (window.chrome && window.chrome.webview) window.chrome.webview.addEventListener('message', function (e) { var d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; TT.reply(d.id, d.res); });
+
+// ===================== pure logic (also unit-tested) =====================
+var Logic = {
+  validIp: function (ip) { var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip); return !!m && [1, 2, 3, 4].every(function (i) { return +m[i] <= 255; }); },
+  first3: function (s) { return String(s || '').split('/')[0].split('.').slice(0, 3).join('.'); },
+  personIp: function (n, p) {
+    if (p && p.ips && p.ips[n.label]) return p.ips[n.label];
+    if (!p || !n.subnet || !p.host) return '';
+    return Logic.first3(n.subnet) + '.' + p.host;
+  },
+  rowsFor: function (show, personName) {
+    var p = (show.people || []).filter(function (x) { return x.name === personName; })[0];
+    return (show.networks || []).map(function (n) { return { label: n.label, vlan: +n.vlan, name: n.name, ip: Logic.personIp(n, p) }; });
+  },
+  check: function (rows) {
+    var vl = {}, nm = {}, ips = {};
+    if (!rows.length) return 'Add at least one network.';
+    for (var i = 0; i < rows.length; i++) {
+      var n = rows[i], lab = n.label || ('Row ' + (i + 1));
+      if (!/^\d+$/.test(String(n.vlan)) || +n.vlan > 4094) return lab + ': VLAN must be a number from 0 to 4094.';
+      if (vl[+n.vlan]) return 'VLAN ' + n.vlan + ' is used twice.'; vl[+n.vlan] = 1;
+      if (!String(n.name || '').trim()) return lab + ': give it an adapter name.';
+      if (nm[n.name]) return 'The name "' + n.name + '" is used twice.'; nm[n.name] = 1;
+      if (n.ip) { if (!Logic.validIp(n.ip)) return lab + ': ' + n.ip + ' is not a valid IP address.'; if (ips[n.ip]) return 'The IP ' + n.ip + ' is used twice.'; ips[n.ip] = 1; }
+    }
+    return null;
+  },
+  // Put the table back into the show: subnets from the IPs, and the person's number (+ exceptions)
+  merge: function (show, rows, personName) {
+    var o = JSON.parse(JSON.stringify(show)); var old = {};
+    (o.networks || []).forEach(function (n) { old[n.label] = n; });
+    o.networks = rows.map(function (r) {
+      var prev = old[r.label] || {};
+      return { label: r.label, vlan: +r.vlan, subnet: r.ip ? Logic.first3(r.ip) + '.0/24' : (prev.subnet || ''), name: r.name };
+    });
+    if (personName) {
+      var counts = {}, best = null;
+      rows.forEach(function (r) { if (r.ip) { var h = r.ip.split('.')[3]; counts[h] = (counts[h] || 0) + 1; if (!best || counts[h] > counts[best]) best = h; } });
+      if (best) {
+        var p = { name: personName, host: +best }, ips = {};
+        rows.forEach(function (r) { if (r.ip && r.ip.split('.')[3] !== best) ips[r.label] = r.ip; });
+        if (Object.keys(ips).length) p.ips = ips;
+        var list = o.people || [], at = -1;
+        list.forEach(function (x, i) { if (x.name === personName) at = i; });
+        if (at >= 0) list[at] = p; else list.push(p);
+        o.people = list;
+      }
+    }
+    return o;
+  },
+  fileName: function (name) { return (String(name || 'show').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'show') + '.json'; },
+  blank: function (name) { return { show: name, networks: [{ label: 'CONTROL', vlan: 0, name: 'CONTROL', subnet: '192.168.1.0/24' }, { label: 'd3Net', vlan: 10, name: 'A - d3Net 10Gbit', subnet: '10.0.10.0/24' }], people: [], notes: [] }; }
+};
+if (typeof module !== 'undefined') module.exports = Logic;
+
+// ===================== state =====================
+var S = { shows: [], i: 0, rows: [], settings: {}, adapters: [], person: '', applied: null, busy: false };
+function $(id) { return document.getElementById(id); }
+function cur() { return S.shows[S.i]; }
+function log(t) { var l = $('log'); l.textContent += (l.textContent ? '\n' : '') + t; l.scrollTop = l.scrollHeight; }
+var toastT; function toast(t, err) { var e = $('toast'); e.textContent = t; e.className = 'show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(function () { e.className = err ? 'err' : ''; }, err ? 4200 : 2400); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function sheet(title, text, fields) {
+  return new Promise(function (done) {
+    $('shTitle').textContent = title; $('shText').textContent = text || '';
+    $('shFields').innerHTML = (fields || []).map(function (f, i) { return '<label>' + esc(f.label) + '</label><input id="shf' + i + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '">'; }).join('');
+    $('veil').className = 'veil show';
+    var first = $('shf0'); if (first) setTimeout(function () { first.focus(); first.select(); }, 30);
+    function close(ok) { $('veil').className = 'veil'; $('shOk').onclick = $('shCancel').onclick = null; document.onkeydown = null;
+      done(ok ? (fields || []).map(function (f, i) { return $('shf' + i).value.trim(); }) : null); }
+    $('shOk').onclick = function () { close(true); }; $('shCancel').onclick = function () { close(false); };
+    document.onkeydown = function (e) { if (e.key === 'Enter') close(true); if (e.key === 'Escape') close(false); };
+  });
+}
+
+// ===================== render =====================
+function isOn() { return S.settings.mode === 'Trunk'; }
+function renderShows() {
+  $('shows').innerHTML = '';
+  S.shows.forEach(function (sh, i) {
+    var d = document.createElement('div');
+    d.className = 'show' + (i === S.i ? ' sel' : '') + (sh.dirty ? ' dirty' : '') + (isOn() && S.settings.show === sh.obj.show ? ' on' : '');
+    d.innerHTML = '<div class="ico">' + esc((sh.obj.show || '?').charAt(0).toUpperCase()) + '</div><div class="nm">' + esc(sh.obj.show || 'Untitled') + '</div><div class="dot"></div>';
+    d.onclick = function () { selectShow(i); };
+    $('shows').appendChild(d);
+  });
+}
+function renderHero() {
+  var on = isOn(), a = S.adapters.filter(function (x) { return x.dev === S.settings.adapter; })[0];
+  $('trunkSwitch').checked = on;
+  $('hero').className = 'card hero' + (on ? ' on' : '');
+  $('heroTitle').textContent = on ? 'VLAN Trunk is On' : 'VLAN Trunk is Off';
+  $('heroSub').textContent = on ? ((S.settings.show || '') + ' \u00b7 ' + (S.settings.person || '') + ' \u00b7 ' + (a ? a.port : (S.settings.adapterPort || S.settings.adapter || ''))) : 'The adapter works as a normal network adapter (internet).';
+  var changed = on && S.applied && S.settings.show === cur().obj.show && JSON.stringify(S.rows) !== S.applied;
+  $('applyBtn').style.display = changed ? '' : 'none';
+}
+function renderPeople() {
+  var people = (cur().obj.people || []).map(function (p) { return p.name; });
+  var sel = $('person'); sel.innerHTML = '';
+  people.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+  var c = document.createElement('option'); c.value = ''; c.textContent = people.length ? 'Someone else (type IPs)' : 'Type the IPs below'; sel.appendChild(c);
+  var a = document.createElement('option'); a.value = '+new'; a.textContent = 'Add Person\u2026'; sel.appendChild(a);
+  sel.value = people.indexOf(S.person) >= 0 ? S.person : '';
+}
+function renderAdapters() {
+  var sel = $('adapter'); sel.innerHTML = '';
+  if (!S.adapters.length) { var o = document.createElement('option'); o.textContent = 'No wired adapter found'; o.value = ''; sel.appendChild(o); }
+  S.adapters.forEach(function (a) { var o = document.createElement('option'); o.value = a.dev; o.textContent = a.port + (a.up ? '  \u00b7  ' + (a.speed || 'connected') : '  \u00b7  not connected'); sel.appendChild(o); });
+  var want = S.settings.adapter; if (!S.adapters.some(function (a) { return a.dev === want; })) want = S.adapters.length ? S.adapters[0].dev : '';
+  sel.value = want; updateDot();
+}
+function updateDot() { var a = S.adapters.filter(function (x) { return x.dev === $('adapter').value; })[0]; $('adDot').className = 'status-dot' + (a && a.up ? ' up' : ''); }
+function renderNets() {
+  var box = $('nets'); box.innerHTML = '';
+  S.rows.forEach(function (r, i) {
+    var d = document.createElement('div'); d.className = 'net';
+    d.innerHTML = '<div class="vlan' + (+r.vlan === 0 ? ' untag' : '') + '"><b>' + (+r.vlan === 0 ? 'UNTAG' : 'VLAN') + '</b><input data-k="vlan" value="' + esc(r.vlan) + '"></div>' +
+      '<input data-k="label" value="' + esc(r.label) + '" placeholder="Network">' +
+      '<input data-k="name" value="' + esc(r.name) + '" placeholder="Adapter name">' +
+      '<input data-k="ip" class="ip" value="' + esc(r.ip) + '" placeholder="no IP">' +
+      '<button class="del" title="Remove">&minus;</button>';
+    Array.prototype.forEach.call(d.querySelectorAll('input'), function (inp) {
+      inp.spellcheck = false;
+      validate(inp);
+      inp.oninput = function () { var k = inp.getAttribute('data-k'); r[k] = k === 'vlan' ? inp.value.trim() : inp.value; validate(inp);
+        if (k === 'vlan') { var v = d.querySelector('.vlan'); v.className = 'vlan' + (inp.value.trim() === '0' ? ' untag' : ''); v.querySelector('b').textContent = inp.value.trim() === '0' ? 'UNTAG' : 'VLAN'; }
+        markDirty(); };
+    });
+    d.querySelector('.del').onclick = function () { S.rows.splice(i, 1); renderNets(); markDirty(); };
+    box.appendChild(d);
+  });
+}
+function validate(inp) {
+  var k = inp.getAttribute('data-k'), v = inp.value.trim(), bad = false;
+  if (k === 'ip') bad = v !== '' && !Logic.validIp(v);
+  if (k === 'vlan') bad = !/^\d+$/.test(v) || +v > 4094;
+  if (k === 'name') bad = v === '';
+  inp.className = (k === 'ip' ? 'ip' : '') + (bad ? ' bad' : '');
+}
+function render() { renderShows(); $('showName').value = cur().obj.show; $('notes').textContent = [cur().obj['switch']].concat(cur().obj.notes || []).filter(Boolean).join('  \u00b7  '); renderPeople(); renderNets(); renderHero(); $('saveBtn').disabled = !cur().dirty; $('revertBtn').disabled = !cur().dirty || !cur().file; }
+
+function cleanRows() { return S.rows.map(function (r) { return { label: String(r.label || '').trim(), vlan: String(r.vlan).trim() === '' ? '' : +r.vlan, name: String(r.name || '').trim(), ip: String(r.ip || '').trim() }; }); }
+function markDirty() { var sh = cur(); var merged = Logic.merge(sh.obj, cleanRows(), S.person); sh.dirty = !sh.file || JSON.stringify(merged) !== JSON.stringify(sh.obj) || sh.renamed; renderShows(); renderHero(); $('saveBtn').disabled = !sh.dirty; $('revertBtn').disabled = !sh.dirty || !sh.file; }
+
+function selectShow(i, keepPerson) {
+  S.i = i; var sh = cur();
+  var people = (sh.obj.people || []).map(function (p) { return p.name; });
+  if (!keepPerson) S.person = (S.settings.show === sh.obj.show && people.indexOf(S.settings.person) >= 0) ? S.settings.person : (people[0] || '');
+  if (S.settings.show === sh.obj.show && S.settings.networks && S.settings.person === S.person) S.rows = JSON.parse(JSON.stringify(S.settings.networks));
+  else S.rows = Logic.rowsFor(sh.obj, S.person);
+  render(); markDirty();
+}
+
+// ===================== actions =====================
+function busy(on) { S.busy = on; ['saveBtn', 'statusBtn', 'applyBtn', 'newShow', 'delShow', 'refresh'].forEach(function (id) { $(id).disabled = on; }); $('sw').className = 'switch' + (on ? ' busy' : ''); document.body.style.cursor = on ? 'progress' : ''; }
+function act(action, data, msg) {
+  busy(true); if (msg) log(msg);
+  return new Promise(function (done) {
+    setTimeout(function () { call(action, data).then(function (r) { busy(false); if (r.text) log(r.text); if (r.settings) S.settings = r.settings; done(r); }); }, 60);
+  });
+}
+function payload() {
+  var a = S.adapters.filter(function (x) { return x.dev === $('adapter').value; })[0];
+  return { show: cur().obj.show, person: S.person, networks: cleanRows(), adapter: a ? a.dev : '', adapterPort: a ? a.port : '' };
+}
+function turnOn() {
+  var rows = cleanRows(), e = Logic.check(rows);
+  if (e) { toast(e, true); renderHero(); return; }
+  var p = payload(); if (!p.adapter) { toast('Plug in an adapter and pick it first.', true); renderHero(); return; }
+  act('trunk', p, '\u2014 Turning the trunk on: ' + p.show + ' on ' + p.adapterPort).then(function (r) {
+    if (r.ok) { S.applied = JSON.stringify(S.rows); toast('Trunk is on'); } else toast(r.error || 'Could not turn the trunk on - see Activity', true);
+    if (!r.ok) $('act').open = true;
+    renderShows(); renderHero(); refreshAdapters(true);
+  });
+}
+function turnOff() {
+  var p = payload(); if (!p.adapter) p.adapter = S.settings.adapter;
+  act('normal', p, '\u2014 Turning the trunk off').then(function (r) {
+    if (r.ok) toast('Adapter is back to normal'); else { toast(r.error || 'Could not turn it off - see Activity', true); $('act').open = true; }
+    renderShows(); renderHero(); refreshAdapters(true);
+  });
+}
+function refreshAdapters(quiet) { call('adapters').then(function (r) { S.adapters = r.adapters || []; renderAdapters(); renderHero(); if (!quiet) toast(S.adapters.length ? 'Found ' + S.adapters.length + ' adapter' + (S.adapters.length > 1 ? 's' : '') : 'No wired adapter found'); }); }
+
+function saveShow() {
+  var rows = cleanRows(), e = Logic.check(rows); if (e) return toast(e, true);
+  var sh = cur(), name = $('showName').value.trim() || 'Untitled show';
+  var go = function (personName) {
+    sh.obj.show = name;
+    var obj = Logic.merge(sh.obj, rows, personName);
+    var file = sh.file || Logic.fileName(name);
+    act('saveShow', { file: file, obj: obj }).then(function (r) {
+      if (!r.ok) return toast(r.error || 'Could not save', true);
+      sh.obj = obj; sh.file = r.file || file; sh.dirty = false; sh.renamed = false;
+      if (personName) S.person = personName;
+      toast('Saved'); render();
+    });
+  };
+  if (S.person || !rows.some(function (r) { return r.ip; })) return go(S.person);
+  sheet('Who are these IPs for?', 'Saving them as a person lets you pick them next time.', [{ label: 'Person', placeholder: 'e.g. Dwain - MacBook Pro' }]).then(function (v) { if (v) go(v[0] || ''); });
+}
+
+// ===================== events =====================
+$('trunkSwitch').onchange = function () {
+  if (S.busy) { this.checked = !this.checked; return; }
+  if (this.checked) turnOn();
+  else sheet('Turn the trunk off?', 'The VLANs are removed and the adapter goes back to DHCP (internet). Your show stays saved.').then(function (ok) { if (ok) turnOff(); else renderHero(); });
+};
+$('applyBtn').onclick = turnOn;
+$('person').onchange = function () {
+  var v = this.value;
+  if (v === '+new') {
+    sheet('Add a person', 'Their IPs use the last number on every network.', [{ label: 'Name', placeholder: 'e.g. Programmer' }, { label: 'Last number of their IPs', placeholder: 'e.g. 195' }]).then(function (r) {
+      if (!r || !r[0]) return renderPeople();
+      var h = parseInt(r[1], 10); if (!(h >= 1 && h <= 254)) { toast('The last number must be 1-254', true); return renderPeople(); }
+      var sh = cur(); sh.obj.people = (sh.obj.people || []).filter(function (p) { return p.name !== r[0]; }).concat([{ name: r[0], host: h }]);
+      S.person = r[0]; S.rows = Logic.rowsFor(sh.obj, S.person); sh.dirty = true; render();
+    });
+    return;
+  }
+  S.person = v; if (v) S.rows = Logic.rowsFor(cur().obj, v); renderNets(); markDirty();
+};
+$('adapter').onchange = updateDot;
+$('refresh').onclick = function () { refreshAdapters(false); };
+$('addNet').onclick = function () { var used = S.rows.map(function (r) { return +r.vlan; }), v = 10; while (used.indexOf(v) >= 0) v += 10; S.rows.push({ label: '', vlan: v, name: '', ip: '' }); renderNets(); markDirty(); var ins = $('nets').lastChild.querySelectorAll('input'); if (ins[1]) ins[1].focus(); };
+$('showName').oninput = function () { cur().renamed = true; cur().obj.show = this.value; markDirty(); };
+$('saveBtn').onclick = saveShow;
+$('revertBtn').onclick = function () { call('state').then(function (r) { var f = cur().file; S.shows = r.shows.map(function (x) { return { file: x.file, obj: x.obj, dirty: false }; }); var i = 0; S.shows.forEach(function (x, j) { if (x.file === f) i = j; }); selectShow(i); toast('Reverted'); }); };
+$('statusBtn').onclick = function () { $('act').open = true; act('status', payload(), '\u2014 Status'); };
+$('newShow').onclick = function () {
+  sheet('New show', 'Starts with CONTROL and d3Net. Add or change networks, then turn the trunk on - saving is optional.', [{ label: 'Show name', placeholder: 'e.g. Bad Bunny Tour' }]).then(function (v) {
+    if (!v || !v[0]) return;
+    S.shows.push({ file: null, obj: Logic.blank(v[0]), dirty: true }); S.person = ''; selectShow(S.shows.length - 1, true);
+    S.rows = S.rows.map(function (r) { r.ip = ''; return r; }); renderNets();
+  });
+};
+$('delShow').onclick = function () {
+  var sh = cur();
+  sheet('Delete "' + sh.obj.show + '"?', sh.file ? 'The show file is moved to the Trash.' : 'This show was never saved.').then(function (ok) {
+    if (!ok) return;
+    var done = function () { S.shows.splice(S.i, 1); if (!S.shows.length) S.shows.push({ file: null, obj: Logic.blank('New show'), dirty: true }); selectShow(Math.max(0, S.i - 1)); };
+    if (sh.file) act('deleteShow', { file: sh.file }).then(function (r) { if (r.ok) done(); else toast(r.error || 'Could not delete', true); }); else done();
+  });
+};
+$('importShow').onclick = function () { act('importShow', {}).then(function (r) { if (r.shows) { S.shows = r.shows.map(function (x) { return { file: x.file, obj: x.obj, dirty: false }; }); var i = 0; S.shows.forEach(function (x, j) { if (x.file === r.file) i = j; }); selectShow(i); toast('Imported'); } }); };
+$('openFolder').onclick = function () { call('openFolder'); };
+
+// ===================== start =====================
+call('state').then(function (r) {
+  S.settings = r.settings || {}; S.adapters = r.adapters || [];
+  S.shows = (r.shows || []).map(function (x) { return { file: x.file, obj: x.obj, dirty: false }; });
+  if (!S.shows.length) S.shows.push({ file: null, obj: Logic.blank('New show'), dirty: true });
+  var i = 0; S.shows.forEach(function (x, j) { if (S.settings.show && x.obj.show === S.settings.show) i = j; });
+  if (isOn()) S.applied = JSON.stringify(S.settings.networks || []);
+  renderAdapters(); selectShow(i);
+  log('Shows folder: ' + (r.showsDir || '') + (r.version ? '   \u00b7   Trunk Tool ' + r.version : ''));
+});
+</script>
+</body></html>

@@ -1,0 +1,107 @@
+﻿<#
+ =====================================================================================
+  TRUNK TOOL - Windows app window
+  Shows ui.html in WebView2 (built into Windows 10/11) and runs engine.ps1 for each
+  action in the background, so the window never freezes.
+  Started by "Trunk Tool.exe" (release) or TrunkTool.bat (from the repo).
+ =====================================================================================
+#>
+$ErrorActionPreference = "Stop"
+$Here    = $PSScriptRoot
+$DataDir = "C:\ProgramData\TrunkTool"
+New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+function Show-Error($text) { [void][System.Windows.Forms.MessageBox]::Show($text, "Trunk Tool", "OK", "Error") }
+
+# Must run as Administrator (network changes)
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $admin) { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`""; exit }
+
+# ---------- WebView2 control (DLLs ship with the release; downloaded once when run from the repo) ----------
+function Get-WebView2Dir {
+ $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "win-arm64" } else { "win-x64" }
+ foreach ($d in @("$Here\webview2", "$DataDir\webview2")) {
+  if ((Test-Path "$d\Microsoft.Web.WebView2.WinForms.dll") -and (Test-Path "$d\Microsoft.Web.WebView2.Core.dll") -and (Test-Path "$d\WebView2Loader.dll")) { return $d }
+ }
+ $d = "$DataDir\webview2"; New-Item -ItemType Directory -Path $d -Force | Out-Null
+ $zip = "$env:TEMP\webview2_sdk.zip"; $ex = "$env:TEMP\webview2_sdk"
+ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+ Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40" -OutFile $zip -UseBasicParsing
+ if (Test-Path $ex) { Remove-Item $ex -Recurse -Force }
+ Expand-Archive $zip $ex -Force
+ $lib = @("$ex\lib\net462", "$ex\lib\net45") | Where-Object { Test-Path "$_\Microsoft.Web.WebView2.WinForms.dll" } | Select-Object -First 1
+ Copy-Item "$lib\Microsoft.Web.WebView2.Core.dll", "$lib\Microsoft.Web.WebView2.WinForms.dll" $d -Force
+ Copy-Item "$ex\runtimes\$arch\native\WebView2Loader.dll" $d -Force
+ Remove-Item $zip, $ex -Recurse -Force -ErrorAction SilentlyContinue
+ $d
+}
+try { $wvDir = Get-WebView2Dir } catch { Show-Error "Trunk Tool needs the WebView2 files and could not download them.`n`n$($_.Exception.Message)`n`nUse the release download from GitHub (it includes them), or connect to the internet once."; exit }
+$env:PATH = "$wvDir;$env:PATH"
+Add-Type -Path "$wvDir\Microsoft.Web.WebView2.Core.dll"
+Add-Type -Path "$wvDir\Microsoft.Web.WebView2.WinForms.dll"
+try { [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::SetLoaderDllFolderPath($wvDir) } catch { }
+try { [void][Microsoft.Web.WebView2.Core.CoreWebView2Environment]::GetAvailableBrowserVersionString() }
+catch { if ([System.Windows.Forms.MessageBox]::Show("Trunk Tool needs the Microsoft Edge WebView2 Runtime (free, from Microsoft).`n`nOpen the download page?", "Trunk Tool", "YesNo", "Warning") -eq "Yes") { Start-Process "https://go.microsoft.com/fwlink/p/?LinkId=2124703" }; exit }
+
+# ---------- window ----------
+$form = New-Object System.Windows.Forms.Form
+$form.Text = "Trunk Tool"; $form.ClientSize = New-Object System.Drawing.Size(1020, 720); $form.MinimumSize = New-Object System.Drawing.Size(880, 620)
+$form.StartPosition = "CenterScreen"
+if (Test-Path "$Here\icon.ico") { $form.Icon = New-Object System.Drawing.Icon("$Here\icon.ico") }
+$wv = New-Object Microsoft.Web.WebView2.WinForms.WebView2
+$wv.CreationProperties = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
+$wv.CreationProperties.UserDataFolder = "$env:LOCALAPPDATA\TrunkTool\WebView2"
+$wv.Dock = "Fill"
+$wv.DefaultBackgroundColor = [System.Drawing.Color]::FromArgb(245, 245, 247)
+$form.Controls.Add($wv)
+
+function Reply($id, $json) { $wv.CoreWebView2.PostWebMessageAsString('{"id":' + $id + ',"res":' + $json + '}') }
+
+# ---------- run engine.ps1 in the background ----------
+$script:jobs = New-Object System.Collections.ArrayList
+function Start-Engine($id, $action, $payload) {
+ $pf = "none"
+ if ($null -ne $payload) { $pf = "$env:TEMP\trunktool_$([guid]::NewGuid().ToString('N')).json"; $payload | ConvertTo-Json -Depth 10 | Set-Content $pf -Encoding UTF8 }
+ $out = "$env:TEMP\trunktool_out_$id.txt"
+ $p = Start-Process powershell.exe -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$Here\engine.ps1`" -Action $action -PayloadFile `"$pf`""
+ [void]$script:jobs.Add([pscustomobject]@{ Id = $id; Proc = $p; Out = $out })
+}
+$timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 150
+$timer.Add_Tick({
+ foreach ($j in @($script:jobs)) {
+  if (-not $j.Proc.HasExited) { continue }
+  $script:jobs.Remove($j)
+  $text = Get-Content $j.Out -Raw -Encoding UTF8 -ErrorAction SilentlyContinue; Remove-Item $j.Out -Force -ErrorAction SilentlyContinue
+  $line = ("$text" -split "`r?`n") | Where-Object { $_ -like "@@RESULT *" } | Select-Object -Last 1
+  if ($line) { Reply $j.Id $line.Substring(9) }
+  else { Reply $j.Id (@{ ok = $false; error = "The engine did not answer - see Activity"; text = "$text" } | ConvertTo-Json -Compress) }
+ }
+})
+$timer.Start()
+
+$actions = @{ state = "State"; adapters = "Adapters"; trunk = "Trunk"; normal = "Normal"; status = "Status"; saveShow = "SaveShow"; deleteShow = "DeleteShow" }
+function On-Message($raw) {
+ $m = $raw | ConvertFrom-Json
+ switch ($m.action) {
+  "openFolder" { $r = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Here\engine.ps1" -Action ShowsDir -PayloadFile none | Where-Object { $_ -like "@@RESULT *" }
+                 $dir = ($r.Substring(9) | ConvertFrom-Json).showsDir; Start-Process explorer.exe $dir; Reply $m.id "{}" }
+  "importShow" { $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = "Trunk Tool show (*.json)|*.json"; $d.Title = "Pick a show file to add"
+                 if ($d.ShowDialog($form) -eq "OK") { Start-Engine $m.id "ImportShow" @{ path = $d.FileName } } else { Reply $m.id '{"text":"Import cancelled."}' } }
+  default      { if ($actions.ContainsKey($m.action)) { Start-Engine $m.id $actions[$m.action] $m.data } else { Reply $m.id '{"text":"Unknown action"}' } }
+ }
+}
+
+$wv.Add_CoreWebView2InitializationCompleted({
+ param($sender, $e)
+ if (-not $e.IsSuccess) { Show-Error "WebView2 could not start: $($e.InitializationException.Message)"; $form.Close(); return }
+ $wv.CoreWebView2.Settings.AreDevToolsEnabled = $false
+ $wv.CoreWebView2.Settings.IsStatusBarEnabled = $false
+ $wv.CoreWebView2.Settings.AreDefaultContextMenusEnabled = $false
+ $wv.CoreWebView2.Add_WebMessageReceived({ param($s, $a) try { On-Message ($a.TryGetWebMessageAsString()) } catch { } })
+ $html = Get-Content "$Here\ui.html" -Raw -Encoding UTF8
+ $wv.CoreWebView2.NavigateToString($html)
+})
+$form.Add_Shown({ [void]$wv.EnsureCoreWebView2Async($null) })
+[void][System.Windows.Forms.Application]::Run($form)
