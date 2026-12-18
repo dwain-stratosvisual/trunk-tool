@@ -398,7 +398,8 @@ var BRIDGE_DEF = {
         var msg = JSON.parse(ObjC.unwrap(message.body));
         var res;
         try { res = handle(msg); } catch (e) { res = { text: 'Error: ' + e.message }; }
-        webView.evaluateJavaScriptCompletionHandler('TT.reply(' + msg.id + ',' + JSON.stringify(res) + ')', null);
+        // Must be a real function: WebKit calls it when the page finishes, and a null callback crashes osascript
+        webView.evaluateJavaScriptCompletionHandler('TT.reply(' + msg.id + ',' + JSON.stringify(res) + ')', function (result, error) {});
       }
     },
     'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApp.terminate(null); } }
