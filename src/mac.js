@@ -92,6 +92,33 @@ function jobStatus(id) {
   return r;
 }
 
+// ---------- rack monitor: ping in the background, the window reads the results ----------
+function pingStart(ips) {
+  ips = (ips || []).filter(function (ip) { return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip); });
+  var id = 'p' + Date.now() + '_' + (++jobSeq), out = '/tmp/trunktool_' + id + '.ping', f = '/tmp/trunktool_' + id + '.sh';
+  writeText(f, ': > ' + q(out + '.tmp') + '\n' +
+    (ips.length ? 'for ip in ' + ips.join(' ') + '; do ( t=$(/sbin/ping -n -q -c 1 -t 1 "$ip" 2>/dev/null | awk -F/ \'/round-trip/{print $5}\'); echo "$ip ${t:--}" >> ' + q(out + '.tmp') + ' ) & done; wait\n' : '') +
+    'mv ' + q(out + '.tmp') + ' ' + q(out) + '; rm -f ' + q(f) + '\n');
+  sh('/bin/bash ' + q(f) + ' >/dev/null 2>&1 &');
+  return { job: id };
+}
+function localAddrs() {
+  return sh("/sbin/ifconfig | awk '/^[a-z]/{n=$1} /inet /{print n, $2, $4}'").split('\n').map(function (l) {
+    var p = l.trim().split(/\s+/); if (p.length < 3) return null;
+    var m = parseInt(p[2], 16), bits = 0; for (var i = 0; i < 32; i++) if ((m >>> i) & 1) bits++;
+    return { name: p[0].replace(/:$/, ''), ip: p[1], prefix: bits };
+  }).filter(Boolean);
+}
+function pingRead(id) {
+  if (!/^p[\d_]+$/.test(String(id))) return { done: true, results: {} };
+  var out = '/tmp/trunktool_' + id + '.ping', t = readText(out);
+  if (t === null) return { done: false };
+  sh('rm -f ' + q(out));
+  var res = {};
+  t.split('\n').forEach(function (l) { var p = l.trim().split(' '); if (p.length === 2) res[p[0]] = p[1] === '-' ? null : +p[1]; });
+  return { done: true, results: res, local: localAddrs() };
+}
+
 // ---------- settings ----------
 function loadSettings() { return readJson(SETTINGS) || {}; }
 function saveSettings(s) { mkdirs(DATA_DIR); writeText(SETTINGS, JSON.stringify(s, null, 2)); }
@@ -178,6 +205,8 @@ function handle(msg) {
       return { shows: loadShows(), file: name, text: 'Imported ' + name };
     }
     case 'jobStatus': return jobStatus(d.job);
+    case 'ping': return pingStart(d.ips);
+    case 'pingRead': return pingRead(d.job);
     case 'savePrefs': { var sp = loadSettings(); sp.prefs = d.prefs; saveSettings(sp); return { ok: true }; }
     case 'openFolder': mkdirs(SHOWS_DIR); sh('open ' + q(SHOWS_DIR)); return {};
   }
@@ -251,9 +280,9 @@ function startSmokeTest() {
   var started = Date.now();
   $.NSTimer.scheduledTimerWithTimeIntervalRepeatsBlock(0.5, true, function (timer) {
     if (Date.now() - started > 90000) { writeText(SMOKE, 'FAIL timeout'); timer.invalidate; $.NSApp.terminate(null); return; }
-    webView.evaluateJavaScriptCompletionHandler("JSON.stringify({shows:(window.S&&S.shows.length)||0,adapters:(window.S&&S.adapters.length)||0,version:(window.S&&S.version)||'',prefs:!!document.getElementById('prefsPage'),progress:!!document.getElementById('prog')})", function (result, error) {
+    webView.evaluateJavaScriptCompletionHandler("window.TT && TT.smoke ? TT.smoke() : ''", function (result, error) {
       var r = null; try { r = JSON.parse(ObjC.unwrap(result)); } catch (e) { }
-      if (r && r.shows > 0) { writeText(SMOKE, 'OK shows=' + r.shows + ' adapters=' + r.adapters + ' version=' + r.version + ' prefs=' + r.prefs + ' progress=' + r.progress); $.NSApp.terminate(null); }
+      if (r && r.shows > 0 && r.ping !== 'wait') { writeText(SMOKE, (r.ping === 'ok' && r.rack ? 'OK ' : 'FAIL ') + JSON.stringify(r)); $.NSApp.terminate(null); }
     });
   });
 }

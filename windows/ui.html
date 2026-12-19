@@ -116,6 +116,63 @@ details[open] summary:before{content:"\25BE  "}
 .sheet input:focus{box-shadow:0 0 0 3px rgba(10,132,255,.35)}
 .sheet .bar{margin-top:18px}
 .empty{color:var(--dim);text-align:center;padding:60px 0}
+/* tabs */
+.seg{display:inline-flex;background:var(--field);border-radius:9px;padding:2px;margin:0 0 16px;gap:2px}
+.seg button{border:none;background:transparent;padding:5px 18px;border-radius:7px;font-size:13px;font-weight:500;color:var(--dim);display:flex;align-items:center;gap:7px}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.05)}
+.badge{font-size:11px;font-weight:600;padding:1px 7px;border-radius:10px;background:rgba(127,127,127,.18);color:var(--dim);font-variant-numeric:tabular-nums}
+.badge:empty{display:none}
+.badge.up{background:rgba(48,209,88,.18);color:#1f9d45}
+.badge.down{background:rgba(255,59,48,.16);color:var(--red)}
+/* rack monitor */
+.monbar{display:flex;align-items:center;gap:12px;padding:14px 18px}
+.monbar select{min-width:0;max-width:none;width:auto}
+.mon-ico{position:relative;width:42px;height:42px;border-radius:11px;background:var(--field);color:var(--dim);display:grid;place-items:center;flex:none;transition:.3s}
+.monbar.on .mon-ico{background:linear-gradient(135deg,#30d158,#0fb36d);color:#fff}
+.monbar.on.bad .mon-ico{background:linear-gradient(135deg,#ff453a,#d70015)}
+.monbar.on .mon-ico:after{content:"";position:absolute;inset:0;border-radius:11px;animation:mpulse 2s infinite}
+.monbar.on.bad .mon-ico:after{animation-name:mpulseR}
+@keyframes mpulse{0%{box-shadow:0 0 0 0 rgba(48,209,88,.55)}100%{box-shadow:0 0 0 13px rgba(48,209,88,0)}}
+@keyframes mpulseR{0%{box-shadow:0 0 0 0 rgba(255,69,58,.6)}100%{box-shadow:0 0 0 13px rgba(255,69,58,0)}}
+.monbar .txt{flex:1;min-width:0}
+.rwarn{margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(255,159,10,.13);color:#b86e00;font-size:12.5px;display:none}
+@media (prefers-color-scheme: dark){.rwarn{color:#ffb340}.badge.up{color:#30d158}}
+.dev{margin-top:14px}
+.dev-head{display:flex;align-items:center;gap:10px;padding:12px 16px 9px}
+.dev-ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.dev-ico.server{background:linear-gradient(135deg,#ff375f,#bf5af2)}
+.dev-ico.router{background:linear-gradient(135deg,#0a84ff,#5e5ce6)}
+.dev-ico.processor{background:linear-gradient(135deg,#ff9f0a,#ff375f)}
+.dev-ico.audio{background:linear-gradient(135deg,#64d2ff,#0a84ff)}
+.dev-ico.other{background:linear-gradient(135deg,#8e8e93,#636366)}
+.dev-name{font-size:15px;font-weight:600;border:none;background:transparent;padding:4px 6px;margin-left:-6px;border-radius:6px;outline:none;width:230px;min-width:0;-webkit-user-select:text;user-select:text}
+.dev-name:hover,.dev-name:focus{background:var(--field)}
+.dev-type{font-size:12px;color:var(--dim);white-space:nowrap}
+.dev-sum{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+.dev-sum.up{color:#1f9d45}.dev-sum.down{color:var(--red)}
+@media (prefers-color-scheme: dark){.dev-sum.up{color:#30d158}}
+.nic{display:grid;grid-template-columns:12px .9fr 122px 132px 2fr 62px 22px;gap:10px;align-items:center;padding:0 16px;min-height:44px;border-top:.5px solid var(--line)}
+.nic input{border:none;background:transparent;padding:6px 8px;margin-left:-8px;border-radius:6px;outline:none;width:100%;min-width:0;-webkit-user-select:text;user-select:text}
+.nic input:hover{background:var(--field)}
+.nic input:focus{background:var(--field);box-shadow:0 0 0 3px rgba(10,132,255,.35)}
+.nic input.ip{font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px}
+.nic input.bad{box-shadow:0 0 0 2px var(--red)!important;background:rgba(255,59,48,.08)}
+.nic:hover .del,.dev-head:hover .del{opacity:1}
+.ndot{width:10px;height:10px;border-radius:50%;background:var(--faint);transition:background .3s,box-shadow .3s}
+.ndot.up{background:var(--green);box-shadow:0 0 9px rgba(48,209,88,.85)}
+.ndot.down{background:var(--red);box-shadow:0 0 9px rgba(255,59,48,.85);animation:nblink 1.1s ease-in-out infinite}
+@keyframes nblink{50%{opacity:.35}}
+.chip{font-size:11.5px;padding:2px 8px;border-radius:10px;background:var(--field);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-self:start;max-width:100%}
+.chip.ok{background:rgba(10,132,255,.12);color:var(--accent)}
+.chip.warn{background:rgba(255,159,10,.16);color:#b86e00}
+@media (prefers-color-scheme: dark){.chip.warn{color:#ffb340}}
+.trail{width:100%;height:30px;display:block;border-radius:6px;background:rgba(127,127,127,.06)}
+.nms{font:12px ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-align:right;color:var(--faint);white-space:nowrap}
+.nms.up{color:var(--text)}.nms.down{color:var(--red);font-weight:600}
+.addnic{padding:9px 16px 11px 38px;color:var(--accent);font-size:13px;cursor:pointer;border-top:.5px solid var(--line)}
+.addnic:hover{background:rgba(10,132,255,.06)}
+#addDevice{margin-top:14px;border-top:none;border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
+.sheet select{width:100%;max-width:none}
 /* progress */
 .prog{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .35s ease,margin .35s ease}
 .prog>div{overflow:hidden}
@@ -171,7 +228,9 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
 <main><div class="wrap" id="page"><div id="showPage">
  <div class="title"><input id="showName" spellcheck="false" title="Click to rename the show"></div>
  <div id="notes"></div>
+ <div class="seg" id="tabs"><button data-tab="trunk" class="on">Trunk</button><button data-tab="rack">Rack <span class="badge" id="rackBadge"></span></button></div>
 
+ <div id="trunkTab">
  <div class="card hero" id="hero">
   <div class="hero-row">
    <div class="big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg><span class="tick"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
@@ -195,6 +254,22 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
   <div class="addrow" id="addNet"><span style="font-size:18px;line-height:1">+</span> Add Network</div>
  </div>
  <div class="hint">VLAN 0 = untagged. Mask 255.255.255.0 &middot; no router, so internet stays on Wi-Fi. Leave an IP empty for no IP.</div>
+ </div>
+
+ <div id="rackTab" style="display:none">
+  <div class="card monbar" id="monbar">
+   <div class="mon-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/></svg></div>
+   <div class="txt"><div class="t1" id="monTitle" style="font-size:16px;font-weight:600">Monitor is off</div><div class="t2" id="monSub" style="color:var(--dim);font-size:13px"></div></div>
+   <select id="monInterval" title="How often to ping"><option value="1">Every 1 s</option><option value="2">Every 2 s</option><option value="5">Every 5 s</option><option value="10">Every 10 s</option><option value="30">Every 30 s</option></select>
+   <select id="monWindow" title="How much history the trail shows"><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select>
+   <label class="switch"><input type="checkbox" id="monSwitch"><span></span></label>
+  </div>
+  <div class="rwarn" id="rackWarn"></div>
+  <div id="devices"></div>
+  <div class="empty" id="rackEmpty" style="padding:34px 0 10px">No devices yet. Add the media servers, routers and processors in this rack.</div>
+  <div class="addrow" id="addDevice"><span style="font-size:18px;line-height:1">+</span> Add Device</div>
+  <div class="hint">Devices are saved with the show, so the whole team gets them. The trail shows each ping: higher = slower answer, red = no answer.</div>
+ </div>
 
  <div class="bar">
   <button class="btn" id="statusBtn">Check Status</button>
@@ -378,6 +453,31 @@ var Logic = {
     }
     return o;
   },
+  // ---- rack ----
+  ipInt: function (ip) { var p = String(ip).split('.'); return ((+p[0] << 24) >>> 0) + (+p[1] << 16) + (+p[2] << 8) + (+p[3]); },
+  // Which of this computer's addresses is on the same subnet as ip (null = not connected to that network)
+  localFor: function (ip, locals) {
+    if (!Logic.validIp(ip)) return null;
+    var a = Logic.ipInt(ip);
+    return (locals || []).filter(function (l) {
+      var pf = +l.prefix; if (!Logic.validIp(l.ip) || !(pf >= 1 && pf <= 32) || /^127\./.test(l.ip)) return false;
+      var m = (0xffffffff << (32 - pf)) >>> 0;
+      return ((a & m) >>> 0) === ((Logic.ipInt(l.ip) & m) >>> 0);
+    })[0] || null;
+  },
+  netFor: function (show, ip) { if (!Logic.validIp(ip)) return null; var f = Logic.first3(ip); return (show.networks || []).filter(function (n) { return n.subnet && Logic.first3(n.subnet) === f; })[0] || null; },
+  netByLabel: function (show, label) { var l = String(label || '').trim().toLowerCase(); return l ? (show.networks || []).filter(function (n) { return String(n.label || '').trim().toLowerCase() === l; })[0] || null : null; },
+  // Typing one NIC's IP fills the empty NICs of the same device: same last number on each NIC's network
+  fillNics: function (show, dev, nic) {
+    var ip = String(nic.ip || '').trim(); if (!Logic.validIp(ip)) return 0;
+    var host = ip.split('.')[3], n = 0;
+    (dev.nics || []).forEach(function (o) {
+      if (o === nic || String(o.ip || '').trim()) return;
+      var net = Logic.netByLabel(show, o.label); if (net && net.subnet) { o.ip = Logic.first3(net.subnet) + '.' + host; n++; }
+    });
+    return n;
+  },
+  rackIps: function (show) { var out = []; ((show.rack && show.rack.devices) || []).forEach(function (d) { (d.nics || []).forEach(function (n) { var ip = String(n.ip || '').trim(); if (Logic.validIp(ip) && out.indexOf(ip) < 0) out.push(ip); }); }); return out; },
   fileName: function (name) { return (String(name || 'show').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'show') + '.json'; },
   blank: function (name, prefs) {
     if (prefs && (prefs.networks || []).length) return { show: name, networks: prefs.networks.map(function (n) { return { label: n.label, vlan: +n.vlan, name: n.name, subnet: Logic.normSubnet(n.subnet) }; }), people: [], notes: [] };
@@ -387,7 +487,7 @@ var Logic = {
 if (typeof module !== 'undefined') module.exports = Logic;
 
 // ===================== state =====================
-var S = { shows: [], i: 0, rows: [], base: '', settings: {}, adapters: [], person: '', applied: null, busy: false, page: 'show', version: '' };
+var S = { tab: 'trunk', shows: [], i: 0, rows: [], base: '', settings: {}, adapters: [], person: '', applied: null, busy: false, page: 'show', version: '' };
 function prefs() { return S.settings.prefs || null; }
 function $(id) { return document.getElementById(id); }
 function cur() { return S.shows[S.i]; }
@@ -398,9 +498,11 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&
 function sheet(title, text, fields) {
   return new Promise(function (done) {
     $('shTitle').textContent = title; $('shText').textContent = text || '';
-    $('shFields').innerHTML = (fields || []).map(function (f, i) { return '<label>' + esc(f.label) + '</label><input id="shf' + i + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '">'; }).join('');
+    $('shFields').innerHTML = (fields || []).map(function (f, i) {
+      if (f.options) return '<label>' + esc(f.label) + '</label><select id="shf' + i + '">' + f.options.map(function (o) { return '<option value="' + esc(o.v) + '">' + esc(o.t) + '</option>'; }).join('') + '</select>';
+      return '<label>' + esc(f.label) + '</label><input id="shf' + i + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '">'; }).join('');
     $('veil').className = 'veil show';
-    var first = $('shf0'); if (first) setTimeout(function () { first.focus(); first.select(); }, 30);
+    var first = $('shf0'); if (first) setTimeout(function () { first.focus(); if (first.select) first.select(); }, 30);
     function close(ok) { $('veil').className = 'veil'; $('shOk').onclick = $('shCancel').onclick = null; document.onkeydown = null;
       done(ok ? (fields || []).map(function (f, i) { return $('shf' + i).value.trim(); }) : null); }
     $('shOk').onclick = function () { close(true); }; $('shCancel').onclick = function () { close(false); };
@@ -474,7 +576,7 @@ function validate(inp) {
   if (k === 'name') bad = v === '';
   inp.className = (k === 'ip' ? 'ip' : '') + (bad ? ' bad' : '');
 }
-function render() { renderShows(); $('showName').value = cur().obj.show; $('notes').textContent = [cur().obj['switch']].concat(cur().obj.notes || []).filter(Boolean).join('  \u00b7  '); renderPeople(); renderNets(); renderHero(); $('saveBtn').disabled = !cur().dirty; $('revertBtn').disabled = !cur().dirty || !cur().file; }
+function render() { renderShows(); $('showName').value = cur().obj.show; $('notes').textContent = [cur().obj['switch']].concat(cur().obj.notes || []).filter(Boolean).join('  \u00b7  '); renderPeople(); renderNets(); renderHero(); renderRack(); $('saveBtn').disabled = !cur().dirty; $('revertBtn').disabled = !cur().dirty || !cur().file; }
 
 function cleanRows() { return S.rows.map(function (r) { return { label: String(r.label || '').trim(), vlan: String(r.vlan).trim() === '' ? '' : +r.vlan, name: String(r.name || '').trim(), ip: String(r.ip || '').trim() }; }); }
 function setRows(rows) { S.rows = rows; S.base = JSON.stringify(cleanRows()); }
@@ -603,6 +705,215 @@ $('delShow').onclick = function () {
 $('importShow').onclick = function () { act('importShow', {}).then(function (r) { if (r.shows) { S.shows = r.shows.map(function (x) { return { file: x.file, obj: x.obj, dirty: false }; }); var i = 0; S.shows.forEach(function (x, j) { if (x.file === r.file) i = j; }); selectShow(i); toast('Imported'); } }); };
 $('openFolder').onclick = function () { call('openFolder'); };
 
+// ===================== rack =====================
+var ICON = {
+  server: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><rect x="3" y="10" width="18" height="5" rx="1.5"/><rect x="3" y="17" width="18" height="4" rx="1.5"/><path d="M7 5.5h.01M7 12.5h.01"/></svg>',
+  router: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg>',
+  processor: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  audio: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>',
+  other: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>'
+};
+var DEVTYPES = {
+  server: { name: 'Media server', nics: null },
+  router: { name: 'Video router', nics: ['Ethernet'] },
+  processor: { name: 'LED / video processor', nics: ['Ethernet'] },
+  audio: { name: 'Audio / Dante', nics: ['Dante'] },
+  other: { name: 'Other device', nics: ['Ethernet'] }
+};
+function devs() { var o = cur() && cur().obj; return (o && o.rack && o.rack.devices) || []; }
+function rackEdit() { cur().touched = true; markDirty(); updateRackStatus(); }
+function fmtMs(ms) { return ms < 1 ? '<1 ms' : ms < 10 ? ms.toFixed(1) + ' ms' : Math.round(ms) + ' ms'; }
+function serverNics() {
+  var nets = (cur().obj.networks || []).filter(function (n) { return +n.vlan > 0; });
+  var labels = nets.length ? nets.map(function (n) { return n.label; }) : ['d3Net', 'sACN', 'Media'];
+  return labels.map(function (l) { return { label: l, ip: '' }; });
+}
+function renderRack() {
+  var box = $('devices'); box.innerHTML = ''; Mon.cv = [];
+  var list = devs();
+  $('rackEmpty').style.display = list.length ? 'none' : '';
+  list.forEach(function (d, di) {
+    var type = DEVTYPES[d.type] ? d.type : 'other';
+    var c = document.createElement('div'); c.className = 'card dev';
+    c.innerHTML = '<div class="dev-head"><div class="dev-ico ' + type + '">' + ICON[type] + '</div><input class="dev-name" spellcheck="false" value="' + esc(d.name || '') + '" placeholder="Device name"><span class="dev-type">' + esc(DEVTYPES[type].name) + '</span><span style="flex:1"></span><span class="dev-sum"></span><button class="del" title="Remove device">&minus;</button></div>';
+    var sum = c.querySelector('.dev-sum');
+    c.querySelector('.dev-name').oninput = function () { d.name = this.value; rackEdit(); };
+    c.querySelector('.dev-head .del').onclick = function () {
+      sheet('Remove "' + (d.name || 'this device') + '"?', 'It is taken out of this show (save the show to keep the change).').then(function (ok) { if (!ok) return; cur().obj.rack.devices.splice(di, 1); rackEdit(); renderRack(); });
+    };
+    (d.nics = d.nics || []).forEach(function (n, ni) {
+      var r = document.createElement('div'); r.className = 'nic';
+      r.innerHTML = '<span class="ndot"></span><input data-k="label" spellcheck="false" value="' + esc(n.label || '') + '" placeholder="NIC name"><input data-k="ip" class="ip" spellcheck="false" value="' + esc(n.ip || '') + '" placeholder="IP address"><span class="chip"></span><canvas class="trail"></canvas><span class="nms">\u2013</span><button class="del" title="Remove NIC">&minus;</button>';
+      Array.prototype.forEach.call(r.querySelectorAll('input'), function (inp) {
+        var k = inp.getAttribute('data-k');
+        var check = function () { if (k === 'ip') inp.className = 'ip' + (inp.value.trim() && !Logic.validIp(inp.value.trim()) ? ' bad' : ''); };
+        check();
+        inp.oninput = function () { n[k] = inp.value; check(); rackEdit(); };
+        if (k === 'ip') inp.onchange = function () {
+          var filled = Logic.fillNics(cur().obj, d, n);
+          if (filled) { rackEdit(); renderRack(); toast('Filled ' + filled + ' more NIC' + (filled > 1 ? 's' : '') + ' with .' + n.ip.trim().split('.')[3]); }
+        };
+      });
+      r.querySelector('.del').onclick = function () { d.nics.splice(ni, 1); rackEdit(); renderRack(); };
+      Mon.cv.push({ row: r, nic: n, dev: d, sum: sum, canvas: r.querySelector('canvas') });
+      c.appendChild(r);
+    });
+    var add = document.createElement('div'); add.className = 'addnic'; add.textContent = '+ Add NIC';
+    add.onclick = function () { d.nics.push({ label: '', ip: '' }); rackEdit(); renderRack(); var rows = box.children[di].querySelectorAll('.nic input[data-k="label"]'); if (rows.length) rows[rows.length - 1].focus(); };
+    c.appendChild(add);
+    box.appendChild(c);
+  });
+  updateRackStatus();
+}
+function nicState(ip) { if (!Logic.validIp(ip)) return 'none'; var l = Mon.last[ip]; if (!Mon.on || !l) return 'idle'; return l.ms == null ? 'down' : 'up'; }
+function updateRackStatus() {
+  var show = cur() && cur().obj; if (!show) return;
+  var missing = {}, sums = [];
+  Mon.cv.forEach(function (x) {
+    var ip = String(x.nic.ip || '').trim(), st = nicState(ip), l = Mon.last[ip];
+    x.row.querySelector('.ndot').className = 'ndot ' + st;
+    var ms = x.row.querySelector('.nms'); ms.className = 'nms ' + st; ms.textContent = st === 'up' ? fmtMs(l.ms) : st === 'down' ? 'no reply' : '\u2013';
+    var chip = x.row.querySelector('.chip'), net = Logic.netFor(show, ip), loc = Logic.localFor(ip, Mon.local);
+    if (!Logic.validIp(ip)) { chip.className = 'chip'; chip.textContent = ip ? 'Bad IP' : 'No IP'; chip.title = ''; }
+    else if (Mon.localKnown && !loc) {
+      chip.className = 'chip warn'; chip.textContent = 'Not connected';
+      chip.title = 'None of this computer\'s adapters is on ' + Logic.first3(ip) + '.x - turn the trunk on, or check the switch port / VLAN';
+      missing[net ? net.label + ' (' + Logic.first3(ip) + '.x)' : Logic.first3(ip) + '.x'] = 1;
+    } else {
+      chip.className = 'chip ok'; chip.textContent = net ? net.label + (+net.vlan ? ' \u00b7 VLAN ' + net.vlan : ' \u00b7 untagged') : Logic.first3(ip) + '.x';
+      chip.title = loc ? 'Reached through ' + (loc.name || 'adapter') + ' (' + loc.ip + ')' : '';
+    }
+    var sm = sums.filter(function (q) { return q.el === x.sum; })[0]; if (!sm) { sm = { el: x.sum, up: 0, n: 0 }; sums.push(sm); }
+    if (st === 'up' || st === 'down') { sm.n++; if (st === 'up') sm.up++; }
+  });
+  sums.forEach(function (q) { q.el.textContent = q.n ? q.up + '/' + q.n + ' online' : ''; q.el.className = 'dev-sum ' + (q.n ? (q.up === q.n ? 'up' : 'down') : ''); });
+  var ips = Logic.rackIps(show), up = ips.filter(function (ip) { return nicState(ip) === 'up'; }).length, down = ips.filter(function (ip) { return nicState(ip) === 'down'; }).length;
+  var b = $('rackBadge'); b.textContent = Mon.on && (up + down) ? up + '/' + (up + down) : (ips.length && !Mon.on ? String(devs().length) : '');
+  b.className = 'badge' + (Mon.on && (up + down) ? (down ? ' down' : ' up') : '');
+  var cfg = Mon.cfg();
+  $('monbar').className = 'card monbar' + (Mon.on ? ' on' : '') + (Mon.on && down ? ' bad' : '');
+  $('monTitle').textContent = !Mon.on ? 'Monitor is off' : !ips.length ? 'Add devices to monitor' : !(up + down) ? 'Pinging\u2026' : down ? down + ' of ' + (up + down) + ' not answering' : 'All ' + up + ' online';
+  $('monSub').textContent = Mon.on ? 'Pinging ' + ips.length + ' IP' + (ips.length === 1 ? '' : 's') + ' every ' + cfg.interval + ' s \u00b7 ' + cfg.window + '-minute trail' : 'Turn on to ping every device and keep a ' + cfg.window + '-minute trail.';
+  var miss = Object.keys(missing), w = $('rackWarn');
+  w.style.display = miss.length ? 'block' : 'none';
+  w.textContent = miss.length ? '\u26a0\ufe0e This computer has no adapter on ' + miss.join(', ') + '. Turn the trunk on, or check the switch port is a trunk with that VLAN.' : '';
+}
+$('addDevice').onclick = function () {
+  var opts = Object.keys(DEVTYPES).map(function (k) { return { v: k, t: DEVTYPES[k].name }; });
+  sheet('Add a device', 'Media servers get one NIC per show network. Type one IP and the others fill in.', [{ label: 'Type', options: opts }, { label: 'Name', placeholder: 'e.g. MALUMA-DIR, Videohub, P20' }]).then(function (v) {
+    if (!v) return;
+    var type = v[0], o = cur().obj; if (!o.rack) o.rack = { devices: [] };
+    var nics = type === 'server' ? serverNics() : DEVTYPES[type].nics.map(function (l) { return { label: l, ip: '' }; });
+    o.rack.devices.push({ name: v[1] || DEVTYPES[type].name, type: type, nics: nics });
+    rackEdit(); renderRack();
+    var cards = $('devices').children, ip = cards[cards.length - 1].querySelector('input.ip'); if (ip) ip.focus();
+  });
+};
+function showTab(t) {
+  S.tab = t; $('trunkTab').style.display = t === 'trunk' ? '' : 'none'; $('rackTab').style.display = t === 'rack' ? '' : 'none';
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.className = b.getAttribute('data-tab') === t ? 'on' : ''; });
+}
+Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { showTab(b.getAttribute('data-tab')); }; });
+
+// ===================== monitor =====================
+var Mon = {
+  on: false, hist: {}, last: {}, local: [], localKnown: false, cv: [], timer: 0, busy: 0,
+  cfg: function () { var m = (prefs() && prefs().monitor) || {}; return { interval: +m.interval || 2, window: +m.window || 30 }; },
+  // One round of pings. Windows answers directly; the Mac runs it in the background and is read back.
+  pingOnce: function (ips) {
+    return call('ping', { ips: ips }).then(function (r) {
+      if (!r.job) return r;
+      return new Promise(function (ok) {
+        var t0 = Date.now();
+        (function poll() { setTimeout(function () { call('pingRead', { job: r.job }).then(function (x) { if (x.done || Date.now() - t0 > 8000) ok(x); else poll(); }); }, 250); })();
+      });
+    });
+  },
+  names: function () { var m = {}; devs().forEach(function (d) { (d.nics || []).forEach(function (n) { m[String(n.ip || '').trim()] = (d.name || 'Device') + ' ' + (n.label || ''); }); }); return m; },
+  tick: function () {
+    if (!Mon.on || (Mon.busy && Date.now() - Mon.busy < 10000)) return;
+    var ips = Logic.rackIps(cur().obj); if (!ips.length) return updateRackStatus();
+    Mon.busy = Date.now(); var t = Date.now();
+    Mon.pingOnce(ips).then(function (r) {
+      Mon.busy = 0; if (!Mon.on) return;
+      if (r.local) { Mon.local = r.local; Mon.localKnown = true; }
+      var res = r.results || {}, names = Mon.names(), keep = t - 61 * 60000;
+      ips.forEach(function (ip) {
+        var ms = res[ip]; ms = (ms === undefined || ms === null || ms === '-') ? null : +ms;
+        var prev = Mon.last[ip];
+        if (prev && prev.ms != null && ms == null) toast((names[ip] || ip) + ' stopped answering', true);
+        var h = Mon.hist[ip] = Mon.hist[ip] || []; h.push({ t: t, ms: ms });
+        while (h.length && h[0].t < keep) h.shift();
+        Mon.last[ip] = { t: Date.now(), ms: ms };
+      });
+      updateRackStatus();
+    }, function () { Mon.busy = 0; });
+  },
+  start: function () { Mon.stop(); Mon.on = true; Mon.tick(); Mon.timer = setInterval(Mon.tick, Mon.cfg().interval * 1000); updateRackStatus(); },
+  stop: function () { clearInterval(Mon.timer); Mon.on = false; Mon.busy = 0; updateRackStatus(); }
+};
+function saveMonitor(ch) { var pr = editPrefs(); pr.monitor = Object.assign({}, pr.monitor || {}, ch); savePrefs(); }
+$('monSwitch').onchange = function () { if (this.checked) Mon.start(); else Mon.stop(); saveMonitor({ on: this.checked }); };
+$('monInterval').onchange = function () { saveMonitor({ interval: +this.value }); setTimeout(function () { if (Mon.on) Mon.start(); }, 0); };
+$('monWindow').onchange = function () { saveMonitor({ window: +this.value }); updateRackStatus(); };
+
+// Trails: redrawn every frame, so the history glides left smoothly
+function drawTrails() {
+  requestAnimationFrame(drawTrails);
+  if (S.page !== 'show' || S.tab !== 'rack' || !Mon.cv.length) return;
+  var now = Date.now(), cfg = Mon.cfg(), W = cfg.window * 60000, iv = cfg.interval * 1000, dpr = window.devicePixelRatio || 1;
+  var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  Mon.cv.forEach(function (x) {
+    var c = x.canvas, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr); if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    g.strokeStyle = dark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; g.lineWidth = 1;
+    for (var k = 1; k < 6; k++) { var gx = Math.round(w * k / 6) + .5; g.beginPath(); g.moveTo(gx, 2); g.lineTo(gx, h - 2); g.stroke(); }
+    var hs = Mon.hist[String(x.nic.ip || '').trim()]; if (!hs || !hs.length) return;
+    var R = w - 7, X = function (t) { return R - (now - t) / W * R; };
+    var Y = function (ms) { var v = Math.min(1, Math.log(1 + Math.max(0, ms)) / Math.log(101)); return h - 4 - (0.16 + 0.84 * v) * (h - 9); };
+    var bw = Math.max(2, iv / W * R);
+    // no answer: red bars
+    hs.forEach(function (p) {
+      if (p.ms != null) return; var px = X(p.t); if (px < -bw) return;
+      var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,69,58,.95)'); gr.addColorStop(1, 'rgba(255,69,58,.35)');
+      g.fillStyle = gr; g.fillRect(px - bw / 2, 2, bw, h - 4);
+    });
+    // answers: glowing line with a soft fill, broken where pings stopped
+    var runs = [], run = [];
+    hs.forEach(function (p, i) {
+      var gap = i && p.t - hs[i - 1].t > iv * 2.5;
+      if (p.ms == null || gap) { if (run.length) runs.push(run); run = []; }
+      if (p.ms != null) run.push(p);
+    });
+    if (run.length) runs.push(run);
+    runs.forEach(function (rn) {
+      if (X(rn[rn.length - 1].t) < 0) return;
+      g.beginPath(); rn.forEach(function (p, i) { var px = X(p.t), py = Y(p.ms); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+      if (rn.length === 1) g.lineTo(X(rn[0].t) + 1, Y(rn[0].ms));
+      var fill = g.createLinearGradient(0, 0, 0, h); fill.addColorStop(0, 'rgba(48,209,88,.38)'); fill.addColorStop(1, 'rgba(48,209,88,0)');
+      g.save(); g.lineTo(X(rn[rn.length - 1].t), h); g.lineTo(X(rn[0].t), h); g.closePath(); g.fillStyle = fill; g.fill(); g.restore();
+      g.beginPath(); rn.forEach(function (p, i) { var px = X(p.t), py = Y(p.ms); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+      g.strokeStyle = '#30d158'; g.lineWidth = 1.7; g.lineJoin = 'round'; g.shadowColor = 'rgba(48,209,88,.9)'; g.shadowBlur = 6; g.stroke(); g.shadowBlur = 0;
+    });
+    // head: the latest ping, with a ring that pops out when it lands
+    var last = hs[hs.length - 1], hx = X(last.t), hy = last.ms == null ? h / 2 : Y(last.ms), col = last.ms == null ? '255,69,58' : '48,209,88', age = now - last.t;
+    if (age < 900) { g.beginPath(); g.arc(hx, hy, 3 + age / 900 * 10, 0, 7); g.strokeStyle = 'rgba(' + col + ',' + (1 - age / 900).toFixed(3) + ')'; g.lineWidth = 2; g.stroke(); }
+    g.beginPath(); g.arc(hx, hy, 3, 0, 7); g.fillStyle = 'rgb(' + col + ')'; g.shadowColor = 'rgba(' + col + ',1)'; g.shadowBlur = 10; g.fill(); g.shadowBlur = 0;
+    // fade out the oldest history
+    g.globalCompositeOperation = 'destination-out';
+    var fade = g.createLinearGradient(0, 0, 28, 0); fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fade; g.fillRect(0, 0, 28, h); g.globalCompositeOperation = 'source-over';
+  });
+}
+requestAnimationFrame(drawTrails);
+
+// Release test hook: what the window shows + one real ping through the app
+TT.smoke = function () {
+  if (!TT._pt) { TT._pt = 'wait'; Mon.pingOnce(['127.0.0.1']).then(function (r) { TT._pt = (r.results && r.results['127.0.0.1'] != null) ? 'ok' : 'fail'; }, function () { TT._pt = 'fail'; }); }
+  return JSON.stringify({ shows: S.shows.length, adapters: S.adapters.length, version: S.version, prefs: !!$('prefsPage'), progress: !!$('prog'), rack: !!$('rackTab'), ping: TT._pt });
+};
+
 // ===================== preferences =====================
 function showPage(pg) {
   S.page = pg;
@@ -706,6 +1017,8 @@ call('state').then(function (r) {
   if (isOn()) S.applied = JSON.stringify(S.settings.networks || []);
   S.version = r.version || ''; S.showsDir = r.showsDir || ''; S.platform = r.platform || '';
   renderAdapters(); selectShow(i);
+  var mc = Mon.cfg(); $('monInterval').value = String(mc.interval); $('monWindow').value = String(mc.window);
+  if (prefs() && prefs().monitor && prefs().monitor.on) { $('monSwitch').checked = true; Mon.start(); }
   log('Shows folder: ' + (r.showsDir || '') + (r.version ? '   \u00b7   Trunk Tool ' + r.version : ''));
 });
 </script>

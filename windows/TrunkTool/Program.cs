@@ -6,6 +6,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -162,6 +166,7 @@ namespace TrunkTool
                     data = new Dictionary<string, object> { { "path", d.FileName } };
                 }
             }
+            if (action == "ping") { DoPing(id, data); return; }
             string engineAction;
             if (!Actions.TryGetValue(action ?? "", out engineAction)) { Reply(id, "{\"text\":\"Unknown action\"}"); return; }
             RunEngine(id, engineAction, data);
@@ -224,6 +229,55 @@ namespace TrunkTool
             p.BeginErrorReadLine();
         }
 
+        // ---------- rack monitor: native ping, all IPs at once ----------
+        async void DoPing(object id, object data)
+        {
+            var ips = new List<string>();
+            var d = data as Dictionary<string, object>;
+            if (d != null && d.ContainsKey("ips") && d["ips"] is System.Collections.IEnumerable list)
+                foreach (var x in list)
+                {
+                    var s = x as string; IPAddress a;
+                    if (s != null && IPAddress.TryParse(s, out a) && a.AddressFamily == AddressFamily.InterNetwork && !ips.Contains(s)) ips.Add(s);
+                }
+            var done = await Task.WhenAll(ips.Select(async ip =>
+            {
+                try
+                {
+                    using (var p = new Ping())
+                    {
+                        var r = await p.SendPingAsync(ip, 1000);
+                        return new KeyValuePair<string, object>(ip, r.Status == IPStatus.Success ? (object)(double)r.RoundtripTime : null);
+                    }
+                }
+                catch { return new KeyValuePair<string, object>(ip, null); }
+            }));
+            var results = new Dictionary<string, object>();
+            foreach (var kv in done) results[kv.Key] = kv.Value;
+            Reply(id, json.Serialize(new Dictionary<string, object> { { "done", true }, { "results", results }, { "local", LocalAddresses() } }));
+        }
+
+        static List<object> LocalAddresses()
+        {
+            var l = new List<object>();
+            try
+            {
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+                    {
+                        if (ua.Address.AddressFamily != AddressFamily.InterNetwork || ua.IPv4Mask == null) continue;
+                        int bits = 0;
+                        foreach (var b in ua.IPv4Mask.GetAddressBytes()) for (int v = b; v != 0; v >>= 1) bits += v & 1;
+                        l.Add(new Dictionary<string, object> { { "ip", ua.Address.ToString() }, { "prefix", bits }, { "name", ni.Name } });
+                    }
+                }
+            }
+            catch { }
+            return l;
+        }
+
         // ---------- release test ----------
         async void RunSmokeTest()
         {
@@ -234,12 +288,13 @@ namespace TrunkTool
                 {
                     await Task.Delay(500);
                     if (!navDone) continue;
-                    var raw = await wv.CoreWebView2.ExecuteScriptAsync("JSON.stringify({shows:(window.S&&S.shows.length)||0,adapters:(window.S&&S.adapters.length)||0,version:(window.S&&S.version)||'',prefs:!!document.getElementById('prefsPage'),progress:!!document.getElementById('prog')})");
+                    var raw = await wv.CoreWebView2.ExecuteScriptAsync("window.TT && TT.smoke ? TT.smoke() : ''");
                     var inner = json.Deserialize<string>(raw);
-                    var r = inner == null ? null : json.Deserialize<Dictionary<string, object>>(inner);
-                    if (r != null && Convert.ToInt32(r["shows"]) > 0)
+                    var r = string.IsNullOrEmpty(inner) ? null : json.Deserialize<Dictionary<string, object>>(inner);
+                    if (r != null && Convert.ToInt32(r["shows"]) > 0 && (r["ping"] as string) != "wait")
                     {
-                        File.WriteAllText(Program.Smoke, "OK shows=" + r["shows"] + " adapters=" + r["adapters"] + " version=" + r["version"] + " prefs=" + r["prefs"] + " progress=" + r["progress"]);
+                        var good = (r["ping"] as string) == "ok" && Equals(r["rack"], true);
+                        File.WriteAllText(Program.Smoke, (good ? "OK " : "FAIL ") + inner);
                         Close(); return;
                     }
                 }

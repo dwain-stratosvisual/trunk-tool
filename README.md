@@ -36,6 +36,14 @@ Shows are kept in **Documents > Trunk Tool > Shows** on both (the app's **Folder
 
 **Status** shows each network's adapter and IP. **Activity** shows what was changed.
 
+### Rack monitor
+Each show has a **Rack** tab: the devices in the media server rack, saved in the show file so the whole team gets them.
+
+- **Add Device** - media server (one NIC per show network - type one IP like `10.0.10.10` and the others fill in with `.10`), video router (Videohub), LED / video processor (Pixelhue), audio / Dante, or other. Add or remove NICs on any device.
+- **Monitor** - turn it on and every IP is pinged every 1-30 s. Green = answering (with the response time), red = no answer, with a pop-up when something stops answering. The **Rack** tab badge shows e.g. `7/8` from anywhere in the show.
+- **Trail** - each NIC has a live history (5-60 min): the line is the response time, red bars are missed pings.
+- **Connected properly?** - each NIC shows which network it's on (`d3Net · VLAN 10`). If this computer has no adapter on that subnet it says **Not connected** - turn the trunk on, or check the switch port.
+
 ### Preferences
 Click **Preferences** at the bottom of the sidebar (or Ctrl/Cmd + ,). Everything saves as you type and stays on this computer.
 
