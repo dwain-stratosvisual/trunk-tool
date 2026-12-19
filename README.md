@@ -42,6 +42,7 @@ Each show has a **Rack** tab: the devices in the media server rack, saved in the
 - **Add Device** - media server (one NIC per show network - type one IP like `10.0.10.10` and the others fill in with `.10`), video router (Videohub), LED / video processor (Pixelhue), audio / Dante, or other. Add or remove NICs on any device.
 - **Monitor** - turn it on and every IP is pinged every 1-30 s. Green = answering (with the response time), red = no answer, with a pop-up when something stops answering. The **Rack** tab badge shows e.g. `7/8` from anywhere in the show.
 - **Trail** - each NIC has a live history (5-60 min): the line is the response time, red bars are missed pings.
+- **Three views** - **List** (edit devices, NICs, IPs and each device's height in rack units), **Compact** (every device as a tile with mini trails - see the whole rack at once) and **Rack** (your road case with a faceplate per device and a labelled indicator light per NIC). In Rack view set the case size (e.g. 28U, double wide), drag faceplates to where they really are, drop one outside the case to take it out, click one to edit it.
 - **Connected properly?** - each NIC shows which network it's on (`d3Net · VLAN 10`). If this computer has no adapter on that subnet it says **Not connected** - turn the trunk on, or check the switch port.
 
 ### Preferences
