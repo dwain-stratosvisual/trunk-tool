@@ -1,0 +1,41 @@
+# Mac-only build + open test with crash diagnostics. Runs on pushes to the mac-test branch; publishes nothing.
+name: Mac test
+on:
+  push:
+    branches: [mac-test]
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and open
+        run: |
+          python3 build.py test
+          mkdir -p out && bash mac/Build_Mac_App.command "$PWD/out" </dev/null
+          D="$HOME/Library/Application Support/TrunkTool"; mkdir -p "$D"; rm -f "$D/app.log"
+          RES="$RUNNER_TEMP/smoke.txt"; echo "$RES" > "$D/smoke.request"
+          open "out/Trunk Tool.app"
+          for i in $(seq 1 60); do [ -f "$RES" ] && break; sleep 1; done
+          echo "--- result: $(cat "$RES" 2>/dev/null || echo none)"
+          echo "--- app.log"; cat "$D/app.log" 2>/dev/null
+          sleep 5
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*applet* ~/Library/Logs/DiagnosticReports/*Trunk* 2>/dev/null | head -1); do
+            echo "--- crash report $f"
+            python3 - "$f" <<'PY'
+          import json,sys
+          t=open(sys.argv[1]).read(); i=t.index('\n'); d=json.loads(t[i+1:])
+          print('exception:', d.get('exception')); print('reason:', d.get('asi')); print('ktriage:', d.get('ktriageinfo'))
+          th=[x for x in d.get('threads',[]) if x.get('triggered')][0]; imgs=d.get('usedImages',[])
+          for fr in th['frames'][:40]:
+            im=imgs[fr['imageIndex']] if fr.get('imageIndex') is not None and fr['imageIndex']<len(imgs) else {}
+            print(' ', im.get('name','?'), fr.get('symbol','?'))
+          for k in ('lastExceptionBacktrace',):
+            if d.get(k):
+              print('last exception backtrace:')
+              for fr in d[k][:30]:
+                im=imgs[fr['imageIndex']] if fr.get('imageIndex') is not None else {}
+                print(' ', im.get('name','?'), fr.get('symbol','?'))
+          PY
+          done
+          grep -q '^OK' "$RES"

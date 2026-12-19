@@ -17,6 +17,7 @@ var SHOWS_DIR = HOME + '/Documents/Trunk Tool/Shows';
 var BUNDLED_SHOWS = '';   // shows that ship with the tool (copied into SHOWS_DIR the first time)
 
 // ---------- files and shell ----------
+function appLog(m) { try { mkdirs(DATA_DIR); var f = DATA_DIR + '/app.log'; writeText(f, (readText(f) || '').slice(-20000) + new Date().toISOString() + '  ' + m + '\n'); } catch (e) { } }
 function readText(p) { var s = $.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null); return s.isNil() ? null : s.js; }
 function writeText(p, t) { return $(t).writeToFileAtomicallyEncodingError(p, true, $.NSUTF8StringEncoding, null); }
 function exists(p) { return $.NSFileManager.defaultManager.fileExistsAtPath(p); }
@@ -207,10 +208,13 @@ function handle(msg) {
     case 'jobStatus': return jobStatus(d.job);
     case 'setTheme': {   // title bar and window chrome follow the app's theme
       // Method calls only: assigning JS null to the property hands AppKit a non-appearance object and crashes the window
+      appLog('setTheme ' + d.theme + ' (forced before: ' + THEME_FORCED + ')');
       if (!WIN) return {};
       if (d.theme === 'dark' || d.theme === 'light') {
         var ap = $.NSAppearance.appearanceNamed(d.theme === 'dark' ? 'NSAppearanceNameDarkAqua' : 'NSAppearanceNameAqua');
+        appLog('  appearance object: ' + (ap && !ap.isNil() ? ObjC.unwrap(ap.name) : 'nil'));
         if (ap && !ap.isNil()) { WIN.setAppearance(ap); THEME_FORCED = true; }
+        appLog('  set');
       } else if (THEME_FORCED) { WIN.setAppearance(null); THEME_FORCED = false; }   // back to following macOS
       return {};
     }
