@@ -205,6 +205,10 @@ function handle(msg) {
       return { shows: loadShows(), file: name, text: 'Imported ' + name };
     }
     case 'jobStatus': return jobStatus(d.job);
+    case 'setTheme': {   // title bar and window chrome follow the app's theme
+      try { if (WIN) WIN.appearance = d.theme === 'system' ? null : $.NSAppearance.appearanceNamed(d.theme === 'dark' ? 'NSAppearanceNameDarkAqua' : 'NSAppearanceNameAqua'); } catch (e) { }
+      return {};
+    }
     case 'ping': return pingStart(d.ips);
     case 'pingRead': return pingRead(d.job);
     case 'savePrefs': { var sp = loadSettings(); sp.prefs = d.prefs; saveSettings(sp); return { ok: true }; }
@@ -217,7 +221,7 @@ function handle(msg) {
 //  WINDOW
 // =====================================================================================
 var UI_HTML = __UI_HTML__;
-var webView = null;
+var webView = null, WIN = null;
 var BRIDGE_DEF = {
   name: 'TrunkToolBridge',
   methods: {
@@ -259,6 +263,7 @@ function showWindow(standalone) {
   config.userContentController.addScriptMessageHandlerName(bridge, 'tt');
   var rect = $.NSMakeRect(0, 0, 1000, 720);
   var win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(rect, 1 | 2 | 4 | 8, 2, false);   // titled, closable, miniaturizable, resizable
+  WIN = win;
   win.title = 'Trunk Tool';
   win.minSize = $.NSMakeSize(860, 600);
   win.delegate = bridge;

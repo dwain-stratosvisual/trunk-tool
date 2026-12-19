@@ -168,6 +168,18 @@ namespace TrunkTool
                 }
             }
             if (action == "ping") { DoPing(id, data); return; }
+            if (action == "setTheme")
+            {
+                var td = data as Dictionary<string, object>;
+                var dark = td != null && td.ContainsKey("dark") && Equals(td["dark"], true);
+                int on = dark ? 1 : 0;
+                try { DwmSetWindowAttribute(Handle, 20, ref on, 4); } catch { }
+                BackColor = dark ? Color.FromArgb(30, 30, 30) : Color.FromArgb(245, 245, 247);
+                wv.DefaultBackgroundColor = BackColor;
+                Width += 1; Width -= 1;   // repaint the title bar
+                Reply(id, "{}");
+                return;
+            }
             string engineAction;
             if (!Actions.TryGetValue(action ?? "", out engineAction)) { Reply(id, "{\"text\":\"Unknown action\"}"); return; }
             RunEngine(id, engineAction, data);

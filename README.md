@@ -50,6 +50,7 @@ Click **Preferences** at the bottom of the sidebar (or Ctrl/Cmd + ,). Everything
 
 | Setting | What it does |
 |---|---|
+| **Theme** | System (follows your Mac / Windows), Light or Dark. The sun / moon button at the bottom of the sidebar flips it in one click. |
 | **My name** | You appear in the Person list of every show, even shows you're not in yet. |
 | **Last number of my IPs** | e.g. 100 gives you .100 on every network of a show you're not in. |
 | **Default adapter** | Used when the adapter you used last isn't plugged in. |
