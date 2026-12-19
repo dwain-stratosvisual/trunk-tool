@@ -11,6 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and open
         run: |
+          exec > >(tee "$RUNNER_TEMP/diag.txt") 2>&1
           python3 build.py test
           mkdir -p out && bash mac/Build_Mac_App.command "$PWD/out" </dev/null
           D="$HOME/Library/Application Support/TrunkTool"; mkdir -p "$D"; rm -f "$D/app.log"
@@ -38,4 +39,5 @@ jobs:
                 print(' ', im.get('name','?'), fr.get('symbol','?'))
           PY
           done
+          sleep 1; python3 -c "import sys;print('::notice title=Mac diagnostics::'+open(sys.argv[1]).read().replace('%','%25').replace('\\r','').replace('\\n','%0A')[-30000:])" "$RUNNER_TEMP/diag.txt"
           grep -q '^OK' "$RES"
