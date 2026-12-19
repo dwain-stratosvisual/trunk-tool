@@ -206,7 +206,12 @@ function handle(msg) {
     }
     case 'jobStatus': return jobStatus(d.job);
     case 'setTheme': {   // title bar and window chrome follow the app's theme
-      try { if (WIN) WIN.appearance = d.theme === 'system' ? null : $.NSAppearance.appearanceNamed(d.theme === 'dark' ? 'NSAppearanceNameDarkAqua' : 'NSAppearanceNameAqua'); } catch (e) { }
+      // Method calls only: assigning JS null to the property hands AppKit a non-appearance object and crashes the window
+      if (!WIN) return {};
+      if (d.theme === 'dark' || d.theme === 'light') {
+        var ap = $.NSAppearance.appearanceNamed(d.theme === 'dark' ? 'NSAppearanceNameDarkAqua' : 'NSAppearanceNameAqua');
+        if (ap && !ap.isNil()) { WIN.setAppearance(ap); THEME_FORCED = true; }
+      } else if (THEME_FORCED) { WIN.setAppearance(null); THEME_FORCED = false; }   // back to following macOS
       return {};
     }
     case 'ping': return pingStart(d.ips);
@@ -221,7 +226,7 @@ function handle(msg) {
 //  WINDOW
 // =====================================================================================
 var UI_HTML = __UI_HTML__;
-var webView = null, WIN = null;
+var webView = null, WIN = null, THEME_FORCED = false;
 var BRIDGE_DEF = {
   name: 'TrunkToolBridge',
   methods: {

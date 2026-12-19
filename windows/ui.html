@@ -1249,8 +1249,14 @@ document.addEventListener('keydown', function (e) { var k = (e.key || '').toLowe
 
 // Release test hook: what the window shows + one real ping through the app
 TT.smoke = function () {
+  if (!TT._th) {   // cycle the window theme for real (not saved): dark -> light -> system
+    TT._th = 'wait';
+    call('setTheme', { theme: 'dark', dark: true }).then(function () { return call('setTheme', { theme: 'light', dark: false }); })
+      .then(function () { return call('setTheme', { theme: 'system', dark: Theme.isDark() }); })
+      .then(function () { setTimeout(function () { TT._th = 'ok'; }, 4000); });   // let the window redraw several times first (a bad appearance crashes on redraw)
+  }
   if (!TT._pt) { TT._pt = 'wait'; Mon.pingOnce(['127.0.0.1']).then(function (r) { TT._pt = (r.results && r.results['127.0.0.1'] != null) ? 'ok' : 'fail'; }, function () { TT._pt = 'fail'; }); }
-  return JSON.stringify({ shows: S.shows.length, adapters: S.adapters.length, version: S.version, prefs: !!$('prefsPage'), progress: !!$('prog'), rack: !!$('rackTab'), ping: TT._pt });
+  return JSON.stringify({ shows: S.shows.length, adapters: S.adapters.length, version: S.version, prefs: !!$('prefsPage'), progress: !!$('prog'), rack: !!$('rackTab'), ping: TT._th === 'ok' ? TT._pt : 'wait', theme: TT._th });
 };
 
 // ===================== preferences =====================
