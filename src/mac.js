@@ -266,7 +266,10 @@ function showWindow(standalone) {
   webView = $.WKWebView.alloc.initWithFrameConfiguration(rect, config);
   webView.autoresizingMask = 2 | 16;
   win.contentView = webView;
-  webView.loadHTMLStringBaseURL(UI_HTML, $.NSURL.URLWithString('about:blank'));
+  // Loaded from a file (not a string) so a reload brings the app back instead of a blank page
+  mkdirs(DATA_DIR); var uiFile = DATA_DIR + '/ui.html';
+  if (writeText(uiFile, UI_HTML)) webView.loadFileURLAllowingReadAccessToURL($.NSURL.fileURLWithPath(uiFile), $.NSURL.fileURLWithPath(DATA_DIR));
+  else webView.loadHTMLStringBaseURL(UI_HTML, $.NSURL.URLWithString('about:blank'));
   win.center;
   win.makeKeyAndOrderFront(null);
   nsapp.activateIgnoringOtherApps(true);

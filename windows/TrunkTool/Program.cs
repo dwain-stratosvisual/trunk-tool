@@ -132,9 +132,10 @@ namespace TrunkTool
                 Program.Log("WebView2 ready");
                 var st = wv.CoreWebView2.Settings;
                 st.AreDevToolsEnabled = false; st.IsStatusBarEnabled = false; st.AreDefaultContextMenusEnabled = false; st.IsZoomControlEnabled = false;
+                st.AreBrowserAcceleratorKeysEnabled = false;   // no F5 / Ctrl+R reload (copy & paste still work)
                 wv.CoreWebView2.WebMessageReceived += (s, a) => { try { OnMessage(a.TryGetWebMessageAsString()); } catch (Exception ex) { Program.Log("Message error: " + ex.Message); } };
                 wv.CoreWebView2.NavigationCompleted += (s, a) => { Program.Log("Page loaded (ok: " + a.IsSuccess + ")"); navDone = true; };
-                wv.CoreWebView2.NavigateToString(File.ReadAllText(Path.Combine(app, "ui.html"), Encoding.UTF8));
+                wv.CoreWebView2.Navigate(new Uri(Path.Combine(app, "ui.html")).AbsoluteUri);   // from the file, so a reload brings the app back
                 Program.Log("Loading the page");
                 if (Program.Smoke != null) RunSmokeTest();
             }
