@@ -37,7 +37,13 @@ jobs:
           for i in $(seq 1 120); do [ -f "$RES" ] && break; sleep 1; done
           R=$(cat "$RES" 2>/dev/null || echo "FAIL no result after 120s")
           pkill -f "Trunk Tool.app" || true
-          case "$R" in OK*) echo "::notice title=Mac app test::$R";; *) echo "::error title=Mac app test::$R"; exit 1;; esac
+          case "$R" in OK*) echo "::notice title=Mac app test::$R";; *)
+            sleep 5
+            LOG=$(cat "$D/app.log" 2>/dev/null)
+            CR=$(ls -t ~/Library/Logs/DiagnosticReports/*applet* 2>/dev/null | head -1)
+            [ -n "$CR" ] && CRASH=$(python3 -c "import json,sys;t=open(sys.argv[1]).read();d=json.loads(t[t.index(chr(10))+1:]);th=[x for x in d['threads'] if x.get('triggered')][0];im=d.get('usedImages',[]);print(d.get('exception'));print(d.get('asi'));[print(im[f['imageIndex']].get('name','?') if f.get('imageIndex') is not None else '?',f.get('symbol','?')) for f in th['frames'][:30]]" "$CR")
+            python3 -c "import sys;print('::error title=Mac app test::'+(sys.argv[1]+chr(10)+'app.log:'+chr(10)+sys.argv[2]+chr(10)+'crash:'+chr(10)+sys.argv[3]).replace('%','%25').replace(chr(10),'%0A'))" "$R" "$LOG" "$CRASH"
+            exit 1;; esac
       - name: Package
         run: cd out && ditto -c -k --keepParent "Trunk Tool.app" "TrunkTool-Mac-$V.zip"
       - uses: softprops/action-gh-release@v2
