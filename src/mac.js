@@ -129,10 +129,22 @@ var LINK_SH = [
   // W secs cmd...: run in the background and stop waiting after secs (a dead SMB mount can hang df/umount for minutes)
   'W() { s=$1; shift; f="$OUT.w$$.$RANDOM"; "$@" > "$f" 2>&1 & p=$!; i=0; while kill -0 $p 2>/dev/null && [ $i -lt $((s*5)) ]; do sleep 0.2; i=$((i+1)); done; kill -9 $p 2>/dev/null; cat "$f"; rm -f "$f"; }',
   'SZ() { W 6 /bin/df -k "$1" | awk \'NR==2 && $2 ~ /^[0-9]+$/ {print $2, $4}\'; }',
+  // FIND ip share mp: where this share is already mounted, other than mp (an old server name, or Finder / Cmd-K)
+  'FIND() { /sbin/mount | IP="$1" SH="$2" MP="$3" perl -ne \'next unless m{^//(?:[^@/]*@)?([^/ ]+)/(\\S+) on (.+) \\(smbfs}; ($h,$s,$p)=($1,$2,$3); $s=~s/%([0-9A-Fa-f]{2})/chr hex $1/ge; if (lc $h eq lc $ENV{IP} && lc $s eq lc $ENV{SH} && $p ne $ENV{MP}) { print "$p\\n"; exit }\'; }',
+  'ISKEY() { printf "%s\\n" "$KEYS" | grep -qxF "$1"; }',
   'one() {',
   '  key=$1 ip=$2 share=$3 user=$4 auto=$5 op=$6 mp="$ROOT/$1"',
   '  m=0; /sbin/mount | grep -qF " on $mp (smbfs" && m=1',
   '  r=0; T 3 /usr/bin/nc -z -G 2 "$ip" 445 >/dev/null 2>&1 && r=1',
+  // linked to a mount made elsewhere: only the shortcut is ours, never unmount someone else\'s mount
+  '  if [ -L "$mp" ]; then',
+  '    t=$(readlink "$mp")',
+  '    if [ "$op" != unlink ] && /sbin/mount | grep -qF " on $t (smbfs"; then',
+  '      [ $r = 0 ] && { P "$key" stale "" "" "mounted, but $ip is not answering on port 445"; return; }',
+  '      sz=$(SZ "$mp"); if [ -n "$sz" ]; then set -- $sz; P "$key" linked "$2" "$1"; return; fi',
+  '    fi',
+  '    rm -f "$mp"; [ "$op" = unlink ] && { [ $r = 1 ] && P "$key" ready || P "$key" offline; return; }',
+  '  fi',
   '  if [ "$op" = unlink ]; then',
   '    [ $m = 1 ] && { W 8 /sbin/umount "$mp" >/dev/null; /sbin/mount | grep -qF " on $mp (smbfs" && W 8 /usr/sbin/diskutil unmount force "$mp" >/dev/null; }',
   '    rmdir "$mp" 2>/dev/null; [ $r = 1 ] && P "$key" ready || P "$key" offline; return; fi',
@@ -143,6 +155,14 @@ var LINK_SH = [
   '  fi',
   '  [ $r = 0 ] && { P "$key" offline "" "" "$ip is not reachable on port 445"; return; }',
   '  if [ "$op" = status ] || { [ "$op" = poll ] && [ "$auto" != 1 ]; }; then P "$key" ready; return; fi',
+  '  o=$(FIND "$ip" "$share" "$mp")',
+  '  if [ -n "$o" ]; then b=${o#"$ROOT"/}',
+  '    if [ "$b" != "$o" ] && [ "${b#*/}" = "$b" ] && ! ISKEY "$b"; then',   // left behind by a rename: move it to the new name
+  '      W 8 /sbin/umount "$o" >/dev/null; /sbin/mount | grep -qF " on $o (smbfs" && W 8 /usr/sbin/diskutil unmount force "$o" >/dev/null; rmdir "$o" 2>/dev/null',
+  '    else',   // mounted by Finder / Cmd-K (or another server card): point this folder at it
+  '      rmdir "$mp" 2>/dev/null; ln -s "$o" "$mp" && { sz=$(SZ "$mp"); set -- $sz; P "$key" linked "$2" "$1"; return; }',
+  '    fi',
+  '  fi',
   '  mkdir -p "$mp"',
   '  pw=$(/usr/bin/security find-generic-password -s "' + 'Trunk Tool Uplink' + '" -a "$user@$ip/$share" -w 2>/dev/null)',
   '  u=${user:-GUEST}; url="//$(E "$u"):$(E "$pw")@$ip/$(E "$share")"',
@@ -158,7 +178,8 @@ function linkStart(op, servers) {
     var key = String(x.key).replace(/[^A-Za-z0-9 ._-]/g, '-').replace(/^[ .]+/, '').slice(0, 60) || 'server';
     return 'one ' + [key, x.ip, x.share || 'd3 Projects', x.user || '', x.auto ? '1' : '0', op].map(q).join(' ') + ' &';
   });
-  writeText(f, 'OUT=' + q(out) + '\nROOT=' + q(LINKS) + '\n' + LINK_SH + '\n: > "$OUT.tmp"\n' + lines.join('\n') + '\nwait\nmv "$OUT.tmp" "$OUT"; rm -f ' + q(f) + '\n');
+  var keys = (servers || []).map(function (x) { return String(x.key || '').replace(/[^A-Za-z0-9 ._-]/g, '-').replace(/^[ .]+/, '').slice(0, 60); }).join('\n');
+  writeText(f, 'OUT=' + q(out) + '\nROOT=' + q(LINKS) + '\nKEYS=' + q(keys) + '\n' + LINK_SH + '\n: > "$OUT.tmp"\n' + lines.join('\n') + '\nwait\nmv "$OUT.tmp" "$OUT"; rm -f ' + q(f) + '\n');
   sh('/bin/bash ' + q(f) + ' >/dev/null 2>&1 &');
   return { job: id, root: LINKS };
 }

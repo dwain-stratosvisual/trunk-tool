@@ -469,15 +469,51 @@ namespace TrunkTool
             return R("linked", sp2);
         }
 
+        // which link folder points at which share, so a renamed server's old folder can be cleaned up
+        static readonly string MapFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TrunkTool", "links.json");
+        static Dictionary<string, string> LoadMap()
+        {
+            try { var m = J.Deserialize<Dictionary<string, string>>(File.ReadAllText(MapFile)); if (m != null) return new Dictionary<string, string>(m, StringComparer.OrdinalIgnoreCase); } catch { }
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+        static void SaveMap(Dictionary<string, string> m) { try { Directory.CreateDirectory(Path.GetDirectoryName(MapFile)); File.WriteAllText(MapFile, J.Serialize(m)); } catch { } }
+        static string Unc(Dictionary<string, object> s) { var sh = Str(s, "share"); return ("\\\\" + Str(s, "ip") + "\\" + (sh.Length == 0 ? "d3 Projects" : sh)).ToLowerInvariant(); }
+
         public static async Task<Dictionary<string, object>> Run(Dictionary<string, object> d)
         {
             var op = Str(d, "op"); if (op != "poll" && op != "link" && op != "unlink") op = "status";
             var list = new List<Dictionary<string, object>>();
             object v;
             if (d != null && d.TryGetValue("servers", out v) && v is System.Collections.IEnumerable e) foreach (var x in e) if (x is Dictionary<string, object> m) list.Add(m);
+            var map = LoadMap();
+            var keys = new HashSet<string>(list.Select(m => SafeKey(Str(m, "key"))), StringComparer.OrdinalIgnoreCase);
+            foreach (var m in list)   // a renamed server: its old link folder moves to the new name
+            {
+                var k = SafeKey(Str(m, "key")); var u = Unc(m); var link = Path.Combine(Root, k);
+                foreach (var old in map.Where(kv => !keys.Contains(kv.Key) && kv.Value == u).Select(kv => kv.Key).ToList())
+                {
+                    var p = Path.Combine(Root, old);
+                    try
+                    {
+                        if (IsLink(p))
+                        {
+                            if (op != "unlink" && !IsLink(link) && !Directory.Exists(link)) Directory.Move(p, link);   // renames only the link
+                            else RemoveDirectory(p);   // only the old link, never the server's files
+                        }
+                    }
+                    catch (Exception ex) { Program.Log("uplink rename " + old + " -> " + k + ": " + ex.Message); }
+                    map.Remove(old);
+                }
+            }
             var done = await Task.WhenAll(list.Select(m => Task.Run(() => { try { return new KeyValuePair<string, object>(SafeKey(Str(m, "key")), One(m, op)); } catch (Exception ex) { return new KeyValuePair<string, object>(SafeKey(Str(m, "key")), R("failed", null, ex.Message)); } })));
             var res = new Dictionary<string, object>();
             foreach (var kv in done) res[kv.Key] = kv.Value;
+            foreach (var m in list)
+            {
+                var k = SafeKey(Str(m, "key"));
+                if (IsLink(Path.Combine(Root, k))) map[k] = Unc(m); else map.Remove(k);
+            }
+            SaveMap(map);
             return new Dictionary<string, object> { { "done", true }, { "results", res }, { "root", Root } };
         }
     }

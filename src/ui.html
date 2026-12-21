@@ -47,6 +47,7 @@ main{flex:1;overflow:auto;padding:26px 34px 30px}
 .card{background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:46px}
 .row+.row{border-top:.5px solid var(--line)}
+#pLogoFx .row,#pLogoFx+.row{border-top:.5px solid var(--line)}
 .row .lbl{flex:1}
 .row .sub{color:var(--dim);font-size:12.5px}
 /* trunk hero */
@@ -372,9 +373,10 @@ details[open] summary:before{content:"\25BE  "}
 .ufp-logo path{fill:#3c3c42;transition:fill .5s;shape-rendering:geometricPrecision}
 .ufp.ready .ufp-logo{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.25))}
 .ufp.ready .ufp-logo path{fill:#c7c7cc}
-.ufp.linked .ufp-logo{animation:ulglow 3.2s ease-in-out infinite}
+.ufp{--i:var(--row,0)}html[data-pat=seq] .ufp{--i:var(--seq,0)}html[data-pat=sync] .ufp{--i:0}
+.ufp.linked .ufp-logo{animation:ulglow calc(var(--gs,3.2)*1s) ease-in-out infinite;animation-delay:calc(var(--i)*var(--gd,.25)*1s - var(--gs,3.2)*100s)}
 .ufp.linked .ufp-logo path{fill:#fff}
-@keyframes ulglow{0%,100%{filter:drop-shadow(0 0 1px rgba(255,255,255,.45)) drop-shadow(0 0 4px rgba(170,210,255,.18))}50%{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.6)) drop-shadow(0 0 6px rgba(170,210,255,.3))}}
+@keyframes ulglow{0%,100%{filter:drop-shadow(0 0 calc(1.5px*var(--gl,1)*var(--gq,.6)) rgba(255,255,255,calc(.6*var(--gl,1)*var(--gq,.6)))) drop-shadow(0 0 calc(6px*var(--gl,1)*var(--gq,.6)) rgba(170,210,255,calc(.3*var(--gl,1)*var(--gq,.6))))}50%{filter:drop-shadow(0 0 calc(1.5px*var(--gl,1)) rgba(255,255,255,calc(.6*var(--gl,1)))) drop-shadow(0 0 calc(6px*var(--gl,1)) rgba(170,210,255,calc(.3*var(--gl,1))))}}
 .ufp.stale .ufp-logo{filter:drop-shadow(0 0 2px rgba(255,159,10,.6)) drop-shadow(0 0 6px rgba(255,159,10,.25));animation:ulblink 1s steps(2) infinite}
 .ufp.stale .ufp-logo path{fill:#ff9f0a}
 .ufp.failed .ufp-logo{filter:drop-shadow(0 0 2px rgba(255,69,58,.55)) drop-shadow(0 0 6px rgba(255,69,58,.22))}
@@ -387,7 +389,7 @@ details[open] summary:before{content:"\25BE  "}
 .logo-pick{display:flex;align-items:center;gap:8px;flex:none}
 .logo-prev{--k:.55;--p:130;width:92px;height:56px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#1a1a1d,#0e0e10);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 0 .5px rgba(0,0,0,.4);grid-template-columns:none}
 .logo-prev .ufp-logo{height:calc(30px*var(--ls,1));max-width:calc(60px*var(--ls,1))}
-.logo-size{display:flex;align-items:center;gap:10px;flex:none}.logo-size input{width:180px;accent-color:var(--accent,#0a84ff)}.logo-size output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+.logo-size .seg{margin:0}.logo-size{display:flex;align-items:center;gap:10px;flex:none}.logo-size input{width:180px;accent-color:var(--accent,#0a84ff)}.logo-size output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
 .ufp.boot .ufp-logo{animation:ulboot 1.5s linear}
 .ufp.boot .ufp-lcd{animation:ullcd 1.5s ease-out}
 .ufp.boot .ufp-mesh{animation:ulmesh 1.5s ease-out}
@@ -558,8 +560,10 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
   <div class="card">
    <div class="row"><span class="lbl">Faceplate logo<span class="sub" id="pLogoSub">The disguise logo on every server in Uplink. Use your own image - a PNG with a transparent background works best. A plain black or white background is removed for you.</span></span>
     <div class="logo-pick"><div class="logo-prev ufp linked" id="pLogoPrev"></div><button class="btn" id="pLogoPick">Choose Image&hellip;</button><button class="btn" id="pLogoReset">Use Default</button></div></div>
-   <div class="row"><span class="lbl">Logo size<span class="sub">Makes the faceplate logo bigger or smaller.</span></span>
-    <div class="logo-size"><input type="range" id="pLogoSize" min="50" max="150" step="5" value="100"><output id="pLogoSizeV">100%</output><button class="btn" id="pLogoSizeReset">Reset</button></div></div>
+   <div id="pLogoFx"></div>
+   <div class="row"><span class="lbl">Ripple pattern<span class="sub">How the pulse travels across the rack.</span></span>
+    <div class="logo-size"><div class="seg" id="pLogoPat"><button data-p="sync">Together</button><button data-p="down">Top to bottom</button><button data-p="seq">One by one</button></div></div></div>
+   <div class="row"><span class="lbl">Logo look<span class="sub">Put size, glow and pulse back to how they started.</span></span><button class="btn" id="pLogoFxReset">Reset All</button></div>
   </div>
 
   <div class="group-title">Me</div>
@@ -1462,8 +1466,33 @@ var UL = {
   },
   log: function (text, state) { UL.hist.unshift({ t: new Date(), text: text, state: state }); UL.hist.length = Math.min(UL.hist.length, 60); renderUlHist(); },
   boot: function (k) { var e = UL.els[k]; if (!e) return; e.el.classList.remove('boot'); void e.el.offsetWidth; e.el.classList.add('boot'); setTimeout(function () { e.el.classList.remove('boot'); }, 1600); },
+  // A rename changes the server's link folder: drop the link under the old name and link again under the new one
+  keyOf: typeof WeakMap === 'function' ? new WeakMap() : null,
+  renames: function () {
+    if (!UL.keyOf) return [];
+    var moved = [];
+    UL.servers().forEach(function (s) {
+      var old = UL.keyOf.get(s.dev); UL.keyOf.set(s.dev, s.key);
+      if (!old || old === s.key) return;
+      var st = (UL.res[old] || {}).state;
+      if (UL.res[old] && !UL.res[s.key]) UL.res[s.key] = UL.res[old];
+      delete UL.res[old];
+      if (st === 'linked' || st === 'stale' || st === 'busy') moved.push({ s: s, old: old });
+    });
+    if (moved.length) {
+      UL.busy = Date.now();
+      var olds = moved.map(function (m) { return Object.assign({}, m.s, { key: m.old }); });
+      UL.run('unlink', olds).then(function () {
+        UL.busy = 0;
+        moved.forEach(function (m) { UL.log(m.old + ' renamed to ' + m.s.name + ' - moving its link', 'busy'); });
+        UL.go('link', moved.map(function (m) { return m.s; }));
+      }, function () { UL.busy = 0; });
+    }
+    return moved;
+  },
   go: function (op, list, quiet) {
     if (UL.busy && Date.now() - UL.busy < 60000) return Promise.resolve();
+    if (UL.renames().length) return Promise.resolve();
     UL.busy = Date.now();
     var keys = (list || UL.servers()).map(function (s) { return s.key; });
     if (op !== 'poll') keys.forEach(function (k) { UL.res[k] = Object.assign({}, UL.res[k], { state: op === 'link' ? 'busy' : (UL.res[k] || {}).state }); });
@@ -1511,18 +1540,49 @@ function prepLogo(url) {
     im.src = url;
   });
 }
-function logoScale() { var v = +(prefs() && prefs().logoScale); return v >= 50 && v <= 150 ? v : 100; }
-function applyLogoScale() { document.documentElement.style.setProperty('--ls', (logoScale() / 100).toFixed(2)); }
+// faceplate logo look: each slider is saved in prefs and drives a CSS variable
+var LOGO_FX = [
+  { k: 'logoScale', v: '--ls', lbl: 'Logo size', sub: 'Bigger or smaller on every faceplate.', min: 50, max: 150, step: 5, def: 100, css: function (x) { return x / 100; }, fmt: function (x) { return x + '%'; } },
+  { k: 'logoGlow', v: '--gl', lbl: 'Glow amount', sub: 'How bright the glow is around a linked logo. 0 turns it off.', min: 0, max: 300, step: 10, def: 100, css: function (x) { return x / 100; }, fmt: function (x) { return x ? x + '%' : 'Off'; } },
+  { k: 'logoPulse', v: '--gq', lbl: 'Pulse depth', sub: 'How much the glow breathes. 0 is a steady glow.', min: 0, max: 100, step: 5, def: 40, css: function (x) { return 1 - x / 100; }, fmt: function (x) { return x ? x + '%' : 'Steady'; } },
+  { k: 'logoSpeed', v: '--gs', lbl: 'Pulse speed', sub: 'Time for one breath in and out.', min: 0.6, max: 10, step: 0.2, def: 3.2, css: function (x) { return x; }, fmt: function (x) { return (+x).toFixed(1) + ' s'; } },
+  { k: 'logoRipple', v: '--gd', lbl: 'Ripple delay', sub: 'Wait between one server and the next, so the pulse rolls through the rack.', min: 0, max: 1.5, step: 0.05, def: 0.25, css: function (x) { return x; }, fmt: function (x) { return +x ? (+x).toFixed(2) + ' s' : 'None'; } }
+];
+function fxVal(f) { var v = prefs() && prefs()[f.k]; v = v === '' || v == null ? NaN : +v; return v >= f.min && v <= f.max ? v : f.def; }
+function logoPat() { var p = prefs() && prefs().logoPattern; return p === 'sync' || p === 'seq' ? p : 'down'; }
+function applyLogoScale() {
+  var r = document.documentElement;
+  LOGO_FX.forEach(function (f) { r.style.setProperty(f.v, String(+f.css(fxVal(f)).toFixed(3))); });
+  r.setAttribute('data-pat', logoPat());
+}
+// every logo pulse runs on one shared clock, so the ripple pattern holds even though servers link at different moments
+document.addEventListener('animationstart', function (e) {
+  if (e.animationName !== 'ulglow' || !e.target.getAnimations) return;
+  e.target.getAnimations().forEach(function (an) { if (an.animationName === 'ulglow') try { an.startTime = 0; } catch (x) {} });
+});
+function buildLogoFx() {
+  var box = $('pLogoFx'); if (box.childNodes.length) return;
+  LOGO_FX.forEach(function (f) {
+    var row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<span class="lbl">' + f.lbl + '<span class="sub">' + f.sub + '</span></span><div class="logo-size"><input type="range" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '"><output></output></div>';
+    var inp = row.querySelector('input'), out = row.querySelector('output');
+    inp.setAttribute('data-k', f.k);
+    inp.oninput = function () { editPrefs()[f.k] = +inp.value; out.textContent = f.fmt(+inp.value); applyLogoScale(); $('pLogoFxReset').disabled = false; };
+    inp.onchange = function () { savePrefs(); };
+    box.appendChild(row);
+  });
+  $('pLogoPat').querySelectorAll('button').forEach(function (b) { b.onclick = function () { editPrefs().logoPattern = b.getAttribute('data-p'); savePrefs(); renderLogoPref(); }; });
+  $('pLogoFxReset').onclick = function () { var pr = editPrefs(); LOGO_FX.forEach(function (f) { delete pr[f.k]; }); delete pr.logoPattern; savePrefs(); renderLogoPref(); toast('Logo look reset'); };
+}
 function renderLogoPref() {
   var lg = prefs() && prefs().logo;
-  applyLogoScale(); $('pLogoSize').value = logoScale(); $('pLogoSizeV').textContent = logoScale() + '%'; $('pLogoSizeReset').disabled = logoScale() === 100;
+  buildLogoFx(); applyLogoScale();
+  var changed = logoPat() !== 'down';
+  LOGO_FX.forEach(function (f) { var inp = document.querySelector('#pLogoFx input[data-k=' + f.k + ']'), v = fxVal(f); inp.value = v; inp.nextSibling.textContent = f.fmt(v); if (v !== f.def) changed = true; });
+  $('pLogoPat').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-p') === logoPat()); });
+  $('pLogoFxReset').disabled = !changed;
   $('pLogoPrev').innerHTML = logoHtml(); $('pLogoReset').disabled = !lg;
 }
-$('pLogoSize').oninput = function () {   // live while dragging, saved when let go
-  editPrefs().logoScale = +this.value; $('pLogoSizeV').textContent = this.value + '%'; applyLogoScale(); $('pLogoSizeReset').disabled = +this.value === 100;
-};
-$('pLogoSize').onchange = function () { savePrefs(); };
-$('pLogoSizeReset').onclick = function () { delete editPrefs().logoScale; savePrefs(); renderLogoPref(); };
 $('pLogoPick').onclick = function () {
   call('pickImage', {}).then(function (r) {
     if (r.cancelled) return; if (r.error || !r.dataUrl) return toast(r.error || 'Could not open that image', true);
@@ -1562,6 +1622,7 @@ if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFram
 window.addEventListener('resize', ulFit);
 function renderUplink() {
   var box = $('ulRack'); if (!box || !cur()) return;
+  UL.renames();
   var list = UL.servers(); UL.els = {}; box.innerHTML = '';
   $('ulEmpty').style.display = list.length ? 'none' : '';
   if (list.length) {
@@ -1573,8 +1634,9 @@ function renderUplink() {
     rk.innerHTML = '<i class="cb" style="left:-6px;top:-6px"></i><i class="cb" style="right:-6px;top:-6px"></i><i class="cb" style="left:-6px;bottom:-6px"></i><i class="cb" style="right:-6px;bottom:-6px"></i>';
     for (var c = 0; c < cols; c++) {
       var bay = document.createElement('div'); bay.className = 'ulbay';
-      order.slice(c * per, (c + 1) * per).forEach(function (s) {
+      order.slice(c * per, (c + 1) * per).forEach(function (s, j) {
         var f = ulFace(s, cols);
+        f.style.setProperty('--row', j); f.style.setProperty('--seq', c * per + j);
         f.querySelector('.nm').textContent = s.name.toUpperCase();
         f.querySelector('.ip').textContent = s.ip || 'no IP - set one in Rack';
         f.title = s.name + ' \u00b7 \\\\' + (s.ip || '?') + '\\' + s.share + (s.nic ? ' (' + s.nic + ' NIC)' : '') + ' \u00b7 double-click to open';
