@@ -284,6 +284,89 @@ details[open] summary:before{content:"\25BE  "}
 .look-d3.u1 .d3-panel{max-width:46%}
 .look-d3.u1 .d3-lcd{padding:1px 6px}
 .look-d3.u1 .fl-ms{display:none}
+/* uplink */
+.ulbar{display:flex;align-items:center;gap:12px;padding:14px 18px}
+.ulbar .txt{flex:1;min-width:0}
+.ulbar select{min-width:0;width:auto}
+.ul-ico{position:relative;width:42px;height:42px;border-radius:11px;background:var(--field);color:var(--dim);display:grid;place-items:center;flex:none;transition:.3s}
+.ulbar.on .ul-ico{background:linear-gradient(135deg,#64d2ff,#0a84ff);color:#fff}
+.ulbar.on .ul-ico:after{content:"";position:absolute;inset:0;border-radius:11px;animation:ulping 2.2s infinite}
+@keyframes ulping{0%{box-shadow:0 0 0 0 rgba(10,132,255,.55)}100%{box-shadow:0 0 0 14px rgba(10,132,255,0)}}
+.ul-actions{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}
+.ulrack{position:relative;margin-top:14px;padding:16px 20px;border-radius:16px;background:linear-gradient(180deg,#141417,#0a0a0c);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 14px 34px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:5px}
+.ulrack:before,.ulrack:after{content:"";position:absolute;top:10px;bottom:10px;width:8px;border-radius:3px;
+ background:radial-gradient(circle,#050506 1.6px,transparent 2.1px) center top/8px 12px repeat-y,linear-gradient(90deg,#2c2c30,#4a4a4f,#2c2c30)}
+.ulrack:before{left:6px}.ulrack:after{right:6px}
+.ufp{position:relative;display:grid;grid-template-columns:30px 1fr 30px;height:178px;border-radius:5px;background:#1a1a1d;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(0,0,0,.7);transition:box-shadow .4s}
+.ufp-ear{display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:10px;background:linear-gradient(90deg,#252528,#3b3b40 50%,#252528)}
+.ufp-ear i{width:16px;height:9px;border-radius:5px;background:#050506;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.08)}
+.ufp-ear b{flex:1;width:9px;border-radius:3px;background:#0a0a0b;box-shadow:inset 0 1px 3px #000}
+.ufp-face{position:relative;overflow:hidden;background:#101012;cursor:default}
+.ufp-mesh{position:absolute;inset:0;background-color:#0f0f11;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath fill='%23303034' d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z'/%3E%3C/svg%3E");background-size:21px 36.75px;transition:filter .6s}
+.ufp-face:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(180deg,transparent 60%,rgba(0,0,0,.45))}
+.ufp-face:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s;
+ background:radial-gradient(60% 70% at 86% 100%,rgba(140,200,255,.20),transparent 70%),radial-gradient(40% 60% at 14% 100%,rgba(255,255,255,.07),transparent 70%)}
+.ufp.linked .ufp-face:after{opacity:1}
+.ufp-screw{position:absolute;z-index:2;top:20px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e5e5ea,#7c7c80 60%,#3a3a3c);box-shadow:0 1px 2px #000}
+.ufp-screw:after{content:"+";position:absolute;inset:0;font:700 11px/12px system-ui;text-align:center;color:#2c2c2e}
+.ufp-screw.l{left:16px}.ufp-screw.r{right:16px}
+.ufp-lcdbox{position:absolute;z-index:2;left:0;bottom:0;width:34%;min-width:250px;height:48%;padding:10px 12px;background:linear-gradient(180deg,#3d3d41,#2a2a2d);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.ufp-lcd{position:relative;height:100%;border-radius:2px;background:#000;padding:6px 11px 5px;overflow:hidden;color:#f5f5f7;
+ font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 2px 8px rgba(0,0,0,1);display:flex;flex-direction:column;justify-content:center;gap:1px}
+.ufp-lcd:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+.ufp-lcd .nm{font-size:19px;font-weight:800;letter-spacing:.5px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6px rgba(255,255,255,.35)}
+.ufp-lcd .ip,.ufp-lcd .fr{font-size:12.5px;font-weight:600;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.ufp-lcd .cap{height:3px;margin-top:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .4s}
+.ufp-lcd .cap i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5f5f7,#8fd3ff);transition:width .8s}
+.ufp.linked .ufp-lcd .cap{opacity:1}
+.ufp.low .ufp-lcd .cap i{background:linear-gradient(90deg,#ff9f0a,#ff453a)}
+.ufp.offline .ufp-lcd,.ufp.idle .ufp-lcd{color:#6e6e73}
+.ufp.offline .ufp-lcd .nm,.ufp.idle .ufp-lcd .nm{text-shadow:none}
+.ufp.stale .ufp-lcd .fr,.ufp.failed .ufp-lcd .fr{color:#ff6961}
+.ufp.busy .ufp-lcd .fr{animation:ulblink .9s steps(2) infinite}
+@keyframes ulblink{50%{opacity:.25}}
+.ufp-badge{position:absolute;z-index:2;right:0;bottom:0;width:32%;min-width:250px;height:48%;display:flex;align-items:center;justify-content:flex-end;gap:22px;padding:0 24px;
+ background:linear-gradient(180deg,#6a6a70,#48484d 45%,#323236);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.ufp-ctl{display:flex;flex-direction:column;align-items:center;gap:9px}
+.ufp-pw{width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2c2c2e,#0a0a0b);box-shadow:0 0 0 2px #1c1c1e,0 0 0 3px #8e8e93;transition:box-shadow .4s}
+.ufp.linked .ufp-pw{box-shadow:0 0 0 2px #1c1c1e,0 0 0 3px #64d2ff,0 0 10px rgba(100,210,255,.8)}
+.ufp-leds{display:flex;gap:9px}
+.ufp-leds i{width:17px;height:5px;border-radius:2px;background:#1b2836;box-shadow:inset 0 1px 1px rgba(0,0,0,.6);transition:background .3s,box-shadow .3s}
+.ufp.linked .ufp-leds i{background:#3fa9ff;box-shadow:0 0 6px #3fa9ff,0 0 12px rgba(63,169,255,.5)}
+.ufp.linked .ufp-leds i.act{animation:ulact .25s ease-out}
+@keyframes ulact{0%{background:#e5f4ff;box-shadow:0 0 10px #e5f4ff}100%{}}
+.ufp.stale .ufp-leds i{background:#ff9f0a;box-shadow:0 0 6px #ff9f0a;animation:ulblink 1s steps(2) infinite}
+.ufp.failed .ufp-leds i{background:#ff453a;box-shadow:0 0 6px #ff453a}
+.ufp.ready .ufp-leds i:first-child{background:#3fa9ff;box-shadow:0 0 6px #3fa9ff}
+.ufp-mdl{font:400 18px/1 -apple-system,"Segoe UI",system-ui,sans-serif;color:#b0b0b5;letter-spacing:.3px;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.ufp-logo{width:30px;height:40px;flex:none}
+.ufp-logo rect{fill:#2a2a2d;transition:fill .5s,filter .5s}
+.ufp.linked .ufp-logo rect{fill:#fff;filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 12px rgba(160,215,255,.8))}
+.ufp.boot .ufp-logo{animation:ulboot 1.5s linear}
+.ufp.boot .ufp-lcd{animation:ullcd 1.5s ease-out}
+.ufp.boot .ufp-mesh{animation:ulmesh 1.5s ease-out}
+@keyframes ulboot{0%,12%{opacity:0}14%{opacity:1}18%{opacity:.1}24%{opacity:.9}28%{opacity:.2}40%,100%{opacity:1}}
+@keyframes ullcd{0%{filter:brightness(3) contrast(.4)}20%{filter:brightness(.3)}35%{filter:brightness(1.6)}100%{filter:none}}
+@keyframes ulmesh{0%{filter:brightness(1)}30%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+.ufp.linked{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(0,0,0,.7),0 0 0 1px rgba(100,210,255,.18)}
+.ufp-tools{position:absolute;z-index:3;top:12px;right:44px;display:flex;gap:6px;opacity:0;transform:translateY(-4px);transition:.2s}
+.ufp:hover .ufp-tools{opacity:1;transform:none}
+.ufp-tools button{border:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;color:#fff;background:rgba(40,40,44,.82);box-shadow:0 0 0 .5px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ufp-tools button:hover{background:rgba(10,132,255,.9)}
+.ufp-tools button:disabled{opacity:.4}
+.ufp-tag{position:absolute;z-index:3;top:12px;left:42px;font:700 10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.4);padding:4px 7px;border-radius:5px;background:rgba(0,0,0,.45)}
+.ufp.linked .ufp-tag{color:#8fd3ff}
+.ufp.stale .ufp-tag{color:#ffb340}.ufp.failed .ufp-tag{color:#ff6961}
+.ul-hist{margin-top:14px}
+.ul-hist .row{font-size:12.5px;min-height:36px;padding:7px 16px}
+.ul-hist time{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--dim);flex:none;width:68px}
+.ul-hist .hd{width:8px;height:8px;border-radius:50%;flex:none;background:var(--faint)}
+.ul-hist .hd.linked{background:var(--green);box-shadow:0 0 6px rgba(48,209,88,.7)}
+.ul-hist .hd.stale,.ul-hist .hd.failed{background:var(--red)}
+.ul-hist .hd.offline{background:#636366}
+.sheet input[type=password]{letter-spacing:2px}
 /* progress */
 .prog{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .35s ease,margin .35s ease}
 .prog>div{overflow:hidden}
@@ -340,7 +423,7 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
 <main><div class="wrap" id="page"><div id="showPage">
  <div class="title"><input id="showName" spellcheck="false" title="Click to rename the show"></div>
  <div id="notes"></div>
- <div class="seg" id="tabs"><button data-tab="trunk" class="on">Trunk</button><button data-tab="rack">Rack <span class="badge" id="rackBadge"></span></button></div>
+ <div class="seg" id="tabs"><button data-tab="trunk" class="on">Trunk</button><button data-tab="rack">Rack <span class="badge" id="rackBadge"></span></button><button data-tab="uplink">Uplink <span class="badge" id="ulBadge"></span></button></div>
 
  <div id="trunkTab">
  <div class="card hero" id="hero">
@@ -366,6 +449,20 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
   <div class="addrow" id="addNet"><span style="font-size:18px;line-height:1">+</span> Add Network</div>
  </div>
  <div class="hint">VLAN 0 = untagged. Mask 255.255.255.0 &middot; no router, so internet stays on Wi-Fi. Leave an IP empty for no IP.</div>
+ </div>
+
+ <div id="uplinkTab" style="display:none">
+  <div class="card ulbar" id="ulbar">
+   <div class="ul-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/><path d="M4 21h16"/></svg></div>
+   <div class="txt"><div class="t1" id="ulTitle" style="font-size:16px;font-weight:600">Uplink</div><div class="t2" id="ulSub" style="color:var(--dim);font-size:13px"></div></div>
+   <select id="ulInterval" title="How often to check the servers"><option value="3">Every 3 s</option><option value="5">Every 5 s</option><option value="10">Every 10 s</option><option value="30">Every 30 s</option></select>
+   <label class="switch" title="Auto Link: link servers as soon as they're reachable"><input type="checkbox" id="ulSwitch"><span></span></label>
+  </div>
+  <div class="ul-actions"><button class="btn primary" id="ulLinkAll">Link All</button><button class="btn" id="ulUnlinkAll">Unlink All</button><button class="btn" id="ulCheck">Check Now</button><span style="flex:1"></span><button class="btn" id="ulFolder">Open Links Folder</button><button class="btn" id="ulAdd">+ Add Server</button></div>
+  <div id="ulRack"></div>
+  <div class="empty" id="ulEmpty" style="padding:34px 0 10px">No media servers in this show yet. Add one here or in the Rack tab.</div>
+  <div class="hint">Each server's share is linked into its own folder in <b id="ulRoot">Trunk Tool Links</b>. With Auto Link on, servers link themselves the moment they're reachable - unplug the dock, plug it back in, and they light up again.</div>
+  <div class="card ul-hist" id="ulHist"></div>
  </div>
 
  <div id="rackTab" style="display:none">
@@ -621,6 +718,26 @@ var Logic = {
       for (var b = 0; b < cfg.bays; b++) for (var u = 1; u <= cfg.units; u++) if (Logic.fits(list, d, b, u, cfg)) { d.bay = b; d.u = u; return; }
     });
   },
+  // ---- uplink ----
+  safeKey: function (name) { return String(name || 'server').replace(/[^A-Za-z0-9 ._-]/g, '-').replace(/^[ .]+|[ .]+$/g, '').slice(0, 60) || 'server'; },
+  linkNic: function (d) {
+    var nics = (d.nics || []).filter(function (n) { return Logic.validIp(String(n.ip || '').trim()); }), want = d.link && d.link.nic;
+    return nics.filter(function (n) { return want && n.label === want; })[0] || nics.filter(function (n) { return /media/i.test(n.label || ''); })[0] || nics[0] || null;
+  },
+  // The servers Uplink links: every media server in the show, with a unique folder name
+  linkServers: function (show) {
+    var used = {};
+    return ((show.rack && show.rack.devices) || []).filter(function (d) { return d.type === 'server'; }).map(function (d) {
+      var k = Logic.safeKey(d.name), base = k, i = 2; while (used[k.toLowerCase()]) k = base + ' ' + (i++); used[k.toLowerCase()] = 1;
+      var nic = Logic.linkNic(d), l = d.link || {};
+      return { key: k, name: d.name || k, ip: nic ? String(nic.ip).trim() : '', nic: nic ? nic.label : '', share: String(l.share || 'd3 Projects').trim() || 'd3 Projects', user: String(l.user || '').trim(), auto: l.auto !== false, dev: d };
+    });
+  },
+  fmtSize: function (kb) {
+    kb = +kb; if (!(kb >= 0)) return '';
+    var tb = kb / 1073741824, gb = kb / 1048576;
+    return tb >= 1 ? (tb >= 100 ? Math.round(tb) : Math.round(tb * 100) / 100) + ' TB' : gb >= 1 ? Math.round(gb * 10) / 10 + ' GB' : Math.round(kb / 1024) + ' MB';
+  },
   fileName: function (name) { return (String(name || 'show').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'show') + '.json'; },
   blank: function (name, prefs) {
     if (prefs && (prefs.networks || []).length) return { show: name, networks: prefs.networks.map(function (n) { return { label: n.label, vlan: +n.vlan, name: n.name, subnet: Logic.normSubnet(n.subnet) }; }), people: [], notes: [] };
@@ -642,12 +759,12 @@ function sheet(title, text, fields) {
   return new Promise(function (done) {
     $('shTitle').textContent = title; $('shText').textContent = text || '';
     $('shFields').innerHTML = (fields || []).map(function (f, i) {
-      if (f.options) return '<label>' + esc(f.label) + '</label><select id="shf' + i + '">' + f.options.map(function (o) { return '<option value="' + esc(o.v) + '">' + esc(o.t) + '</option>'; }).join('') + '</select>';
-      return '<label>' + esc(f.label) + '</label><input id="shf' + i + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '">'; }).join('');
+      if (f.options) return '<label>' + esc(f.label) + '</label><select id="shf' + i + '">' + f.options.map(function (o) { return '<option value="' + esc(o.v) + '"' + (f.value !== undefined && String(f.value) === String(o.v) ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('') + '</select>';
+      return '<label>' + esc(f.label) + '</label><input id="shf' + i + '"' + (f.type === 'password' ? ' type="password" autocomplete="new-password"' : '') + ' value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '">'; }).join('');
     $('veil').className = 'veil show';
     var first = $('shf0'); if (first) setTimeout(function () { first.focus(); if (first.select) first.select(); }, 30);
     function close(ok) { $('veil').className = 'veil'; $('shOk').onclick = $('shCancel').onclick = null; document.onkeydown = null;
-      done(ok ? (fields || []).map(function (f, i) { return $('shf' + i).value.trim(); }) : null); }
+      done(ok ? (fields || []).map(function (f, i) { var v = $('shf' + i).value; return f.type === 'password' ? v : v.trim(); }) : null); }
     $('shOk').onclick = function () { close(true); }; $('shCancel').onclick = function () { close(false); };
     document.onkeydown = function (e) { if (e.key === 'Enter') close(true); if (e.key === 'Escape') close(false); };
   });
@@ -719,7 +836,7 @@ function validate(inp) {
   if (k === 'name') bad = v === '';
   inp.className = (k === 'ip' ? 'ip' : '') + (bad ? ' bad' : '');
 }
-function render() { renderShows(); $('showName').value = cur().obj.show; $('notes').textContent = [cur().obj['switch']].concat(cur().obj.notes || []).filter(Boolean).join('  \u00b7  '); renderPeople(); renderNets(); renderHero(); renderRack(); $('saveBtn').disabled = !cur().dirty; $('revertBtn').disabled = !cur().dirty || !cur().file; }
+function render() { renderShows(); $('showName').value = cur().obj.show; $('notes').textContent = [cur().obj['switch']].concat(cur().obj.notes || []).filter(Boolean).join('  \u00b7  '); renderPeople(); renderNets(); renderHero(); renderRack(); renderUplink(); $('saveBtn').disabled = !cur().dirty; $('revertBtn').disabled = !cur().dirty || !cur().file; }
 
 function cleanRows() { return S.rows.map(function (r) { return { label: String(r.label || '').trim(), vlan: String(r.vlan).trim() === '' ? '' : +r.vlan, name: String(r.name || '').trim(), ip: String(r.ip || '').trim() }; }); }
 function setRows(rows) { S.rows = rows; S.base = JSON.stringify(cleanRows()); }
@@ -874,12 +991,12 @@ function serverNics() {
   return labels.map(function (l) { return { label: l, ip: '' }; });
 }
 var UH = 24;
-var LOOKS = { generic: 'Generic server', gx3: 'disguise gx 3', gx2c: 'disguise gx 2c', vx4: 'disguise vx 4', vx2: 'disguise vx 2', rx: 'disguise rx II' };
+var LOOKS = { generic: 'Generic server', gx3p: 'disguise gx 3+', gx3: 'disguise gx 3', gx2c: 'disguise gx 2c', gx2: 'disguise gx 2', vx4: 'disguise vx 4', vx2: 'disguise vx 2', rx: 'disguise rx II', solo: 'disguise solo' };
 function lookOf(d) { return d.type === 'server' && LOOKS[d.look] && d.look !== 'generic' ? d.look : ''; }
 function typeName(d) { var lk = lookOf(d); return lk ? LOOKS[lk] : (DEVTYPES[d.type] || DEVTYPES.other).name; }
 function rackView() { var m = prefs() && prefs().monitor; return (m && m.view) || 'list'; }
 function caseCfg() { var r = (cur() && cur().obj.rack) || {}; return { units: parseInt(r.units, 10) || 28, bays: +r.bays === 1 ? 1 : 2 }; }
-function setWide() { $('page').classList.toggle('wide', S.page === 'show' && S.tab === 'rack' && rackView() !== 'list'); }
+function setWide() { $('page').classList.toggle('wide', S.page === 'show' && ((S.tab === 'rack' && rackView() !== 'list') || S.tab === 'uplink')); }
 function renderRack() {
   Mon.cv = []; Mon.devEls = [];
   var list = devs(), v = rackView(), box = $('devices');
@@ -1110,7 +1227,8 @@ $('addDevice').onclick = function () {
   });
 };
 function showTab(t) {
-  S.tab = t; $('trunkTab').style.display = t === 'trunk' ? '' : 'none'; $('rackTab').style.display = t === 'rack' ? '' : 'none';
+  S.tab = t; $('trunkTab').style.display = t === 'trunk' ? '' : 'none'; $('rackTab').style.display = t === 'rack' ? '' : 'none'; $('uplinkTab').style.display = t === 'uplink' ? '' : 'none';
+  if (t === 'uplink') renderUplink();
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.className = b.getAttribute('data-tab') === t ? 'on' : ''; });
   setWide();
 }
@@ -1247,6 +1365,154 @@ if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); va
 document.addEventListener('contextmenu', function (e) { var t = e.target.tagName; if (t !== 'INPUT' && t !== 'TEXTAREA') e.preventDefault(); });
 document.addEventListener('keydown', function (e) { var k = (e.key || '').toLowerCase(); if (k === 'f5' || ((e.metaKey || e.ctrlKey) && k === 'r')) e.preventDefault(); }, true);
 
+// ===================== uplink =====================
+var UL = {
+  on: false, timer: 0, busy: 0, res: {}, hist: [], els: {}, root: '',
+  cfg: function () { var u = (prefs() && prefs().uplink) || {}; return { on: !!u.on, interval: +u.interval || 5 }; },
+  servers: function () { return cur() ? Logic.linkServers(cur().obj) : []; },
+  payload: function (list) { return list.map(function (s) { return { key: s.key, ip: s.ip, share: s.share, user: s.user, auto: s.auto }; }); },
+  // One round through the engine. Windows answers directly; the Mac runs it in the background and is read back.
+  run: function (op, list) {
+    list = (list || UL.servers()).filter(function (s) { return s.ip; });
+    if (!list.length) return Promise.resolve({ results: {} });
+    return call('link', { op: op, servers: UL.payload(list) }).then(function (r) {
+      if (r.root) UL.root = r.root;
+      if (!r.job) return r;
+      return new Promise(function (ok) {
+        var t0 = Date.now();
+        (function poll() { setTimeout(function () { call('linkRead', { job: r.job }).then(function (x) { if (x.root) UL.root = x.root; if (x.done || Date.now() - t0 > 45000) ok(x); else poll(); }); }, 300); })();
+      });
+    });
+  },
+  apply: function (res) {
+    var names = {}; UL.servers().forEach(function (s) { names[s.key] = s.name; });
+    Object.keys(res || {}).forEach(function (k) {
+      var n = res[k], prev = UL.res[k], was = prev && prev.state;
+      if (was !== n.state && names[k]) {
+        var free = n.free ? ' \u00b7 ' + Logic.fmtSize(n.free) + ' free' : '';
+        var txt = { linked: 'linked' + free, stale: 'lost - server not reachable', offline: was === 'linked' || was === 'stale' ? 'unlinked' : 'not reachable', ready: was === 'linked' ? 'unlinked' : 'reachable', failed: 'link failed' + (n.msg ? ': ' + n.msg : '') }[n.state];
+        if (txt && (was || n.state === 'linked' || n.state === 'failed')) UL.log(names[k] + ' ' + txt, n.state);
+        if (n.state === 'linked' && was) UL.boot(k);
+        if (n.state === 'stale' && was === 'linked') toast(names[k] + ' dropped off the network', true);
+      }
+      UL.res[k] = n;
+    });
+    updateUplink(true);
+  },
+  log: function (text, state) { UL.hist.unshift({ t: new Date(), text: text, state: state }); UL.hist.length = Math.min(UL.hist.length, 60); renderUlHist(); },
+  boot: function (k) { var e = UL.els[k]; if (!e) return; e.el.classList.remove('boot'); void e.el.offsetWidth; e.el.classList.add('boot'); setTimeout(function () { e.el.classList.remove('boot'); }, 1600); },
+  go: function (op, list, quiet) {
+    if (UL.busy && Date.now() - UL.busy < 60000) return Promise.resolve();
+    UL.busy = Date.now();
+    var keys = (list || UL.servers()).map(function (s) { return s.key; });
+    if (op !== 'poll') keys.forEach(function (k) { UL.res[k] = Object.assign({}, UL.res[k], { state: op === 'link' ? 'busy' : (UL.res[k] || {}).state }); });
+    updateUplink();
+    return UL.run(op, list).then(function (r) { UL.busy = 0; UL.apply(r.results || {}); if (!quiet && r.error) toast(r.error, true); }, function () { UL.busy = 0; updateUplink(); });
+  },
+  tick: function () { if (UL.on) UL.go('poll', null, true); },
+  start: function () { UL.stop(); UL.on = true; UL.tick(); UL.timer = setInterval(UL.tick, UL.cfg().interval * 1000); updateUplink(); },
+  stop: function () { clearInterval(UL.timer); UL.on = false; updateUplink(); }
+};
+var D3LOGO = '<svg class="ufp-logo" viewBox="0 0 30 40"><rect x="1" y="2" width="8" height="36" rx="4"/><rect x="12.5" y="9" width="7" height="22" rx="3.5"/><rect x="23" y="14" width="6" height="12" rx="3"/></svg>';
+function renderUplink() {
+  var box = $('ulRack'); if (!box || !cur()) return;
+  var list = UL.servers(); UL.els = {}; box.innerHTML = '';
+  $('ulEmpty').style.display = list.length ? 'none' : '';
+  if (list.length) {
+    var rk = document.createElement('div'); rk.className = 'ulrack';
+    list.forEach(function (s) {
+      var lk = lookOf(s.dev), model = lk ? LOOKS[lk].replace('disguise ', '') : 'server';
+      var f = document.createElement('div'); f.className = 'ufp idle';
+      f.innerHTML = '<div class="ufp-ear"><i></i><b></b><i></i></div><div class="ufp-face"><div class="ufp-mesh"></div><i class="ufp-screw l"></i><i class="ufp-screw r"></i>' +
+        '<span class="ufp-tag"></span><div class="ufp-tools"><button data-a="open">Open</button><button data-a="link">Link</button><button data-a="edit">Settings</button></div>' +
+        '<div class="ufp-lcdbox"><div class="ufp-lcd"><div class="nm"></div><div class="ip"></div><div class="fr"></div><div class="cap"><i></i></div></div></div>' +
+        '<div class="ufp-badge"><div class="ufp-ctl"><div class="ufp-pw"></div><div class="ufp-leds"><i></i><i></i></div></div><span class="ufp-mdl">' + esc(model) + '</span>' + D3LOGO + '</div></div><div class="ufp-ear"><i></i><b></b><i></i></div>';
+      f.querySelector('.nm').textContent = s.name.toUpperCase();
+      f.querySelector('.ip').textContent = s.ip || 'no IP - set one in Rack';
+      f.title = s.name + ' \u00b7 \\\\' + (s.ip || '?') + '\\' + s.share + (s.nic ? ' (' + s.nic + ' NIC)' : '') + ' \u00b7 double-click to open';
+      f.querySelector('[data-a=open]').onclick = function (e) { e.stopPropagation(); call('linkOpen', { key: s.key }); };
+      f.querySelector('[data-a=link]').onclick = function (e) { e.stopPropagation(); var st = (UL.res[s.key] || {}).state; UL.go(st === 'linked' || st === 'stale' ? 'unlink' : 'link', [s]); };
+      f.querySelector('[data-a=edit]').onclick = function (e) { e.stopPropagation(); editLink(s); };
+      f.ondblclick = function () { if ((UL.res[s.key] || {}).state === 'linked') call('linkOpen', { key: s.key }); else UL.go('link', [s]); };
+      UL.els[s.key] = { el: f, s: s, fr: f.querySelector('.fr'), cap: f.querySelector('.cap i'), tag: f.querySelector('.ufp-tag'), link: f.querySelector('[data-a=link]'), open: f.querySelector('[data-a=open]'), leds: f.querySelectorAll('.ufp-leds i') };
+      rk.appendChild(f);
+    });
+    box.appendChild(rk);
+  }
+  if (UL.root) $('ulRoot').textContent = UL.root;
+  renderUlHist(); updateUplink();
+}
+function updateUplink(act) {
+  var list = UL.servers(), linked = 0, lost = 0;
+  list.forEach(function (s) {
+    var r = UL.res[s.key] || {}, st = !s.ip ? 'offline' : (r.state || 'idle'); if (st === 'linked') linked++; if (st === 'stale' || st === 'failed') lost++;
+    var e = UL.els[s.key]; if (!e) return;
+    var low = st === 'linked' && r.total && r.free / r.total < 0.1;
+    e.el.className = 'ufp ' + st + (low ? ' low' : '') + (e.el.classList.contains('boot') ? ' boot' : '');
+    e.fr.textContent = st === 'linked' ? (r.free != null ? Logic.fmtSize(r.free) + ' free' + (r.total ? ' of ' + Logic.fmtSize(r.total) : '') : 'LINKED')
+      : st === 'busy' ? 'LINKING\u2026' : st === 'stale' ? 'SERVER LOST' : st === 'failed' ? 'LINK FAILED' : st === 'ready' ? (UL.on ? 'READY \u00b7 AUTO OFF' : 'READY TO LINK') : st === 'offline' ? (s.ip ? 'NO ROUTE' : 'NO IP') : (UL.on ? 'SCANNING\u2026' : 'STANDBY');
+    e.cap.style.width = st === 'linked' && r.total ? Math.max(2, Math.min(100, 100 * (1 - r.free / r.total))).toFixed(1) + '%' : '0';
+    e.tag.textContent = { linked: 'linked', busy: 'linking', stale: 'lost', failed: 'error', ready: 'online', offline: 'offline', idle: 'standby' }[st] + (s.auto ? '' : ' \u00b7 manual');
+    e.tag.title = r.msg || '';
+    e.link.textContent = st === 'linked' || st === 'stale' ? 'Unlink' : 'Link'; e.link.disabled = !s.ip || st === 'busy';
+    e.open.disabled = st !== 'linked';
+    if (act && st === 'linked') Array.prototype.forEach.call(e.leds, function (l, i) { setTimeout(function () { l.classList.remove('act'); void l.offsetWidth; l.classList.add('act'); }, i * 120); });
+  });
+  var b = $('ulBadge'); b.textContent = list.length ? linked + '/' + list.length : ''; b.className = 'badge' + (list.length && (linked || UL.on) ? (lost ? ' down' : linked === list.length ? ' up' : '') : '');
+  var cfg = UL.cfg();
+  $('ulbar').className = 'card ulbar' + (UL.on ? ' on' : '');
+  $('ulTitle').textContent = !list.length ? 'Uplink' : linked === list.length ? 'All ' + linked + ' server' + (linked === 1 ? '' : 's') + ' linked' : linked + ' of ' + list.length + ' servers linked' + (lost ? ' \u00b7 ' + lost + ' lost' : '');
+  $('ulSub').textContent = UL.on ? 'Auto Link is on \u00b7 checking every ' + cfg.interval + ' s - servers link themselves when they appear' : 'Turn on Auto Link to link every server as soon as it\'s reachable.';
+}
+function renderUlHist() {
+  var h = $('ulHist'); if (!h) return;
+  h.style.display = UL.hist.length ? '' : 'none';
+  h.innerHTML = UL.hist.slice(0, 12).map(function (x) { return '<div class="row"><time>' + x.t.toTimeString().slice(0, 8) + '</time><span class="hd ' + x.state + '"></span><span class="lbl">' + esc(x.text) + '</span></div>'; }).join('');
+}
+function editLink(s) {
+  var d = s.dev, nics = (d.nics || []).filter(function (n) { return Logic.validIp(String(n.ip || '').trim()); });
+  var looks = Object.keys(LOOKS).map(function (k) { return { v: k, t: LOOKS[k] }; });
+  sheet(s.name, 'How Uplink connects to this server. The password is kept in your ' + (S.platform === 'mac' ? 'Mac\'s Keychain' : 'Windows account') + ', never in the show file.', [
+    { label: 'Name', value: d.name || '' },
+    { label: 'Model', options: looks, value: lookOf(d) || 'generic' },
+    { label: 'Link through', options: nics.length ? nics.map(function (n) { return { v: n.label, t: n.label + ' \u00b7 ' + n.ip }; }) : [{ v: '', t: 'Add an IP to this server in Rack first' }], value: s.nic },
+    { label: 'Share', value: s.share, placeholder: 'd3 Projects' },
+    { label: 'Username', value: s.user, placeholder: 'blank = guest' },
+    { label: 'Password', type: 'password', placeholder: 'leave blank to keep the saved one' },
+    { label: 'Auto Link', options: [{ v: '1', t: 'Yes - link whenever it\'s reachable' }, { v: '0', t: 'No - only when I click Link' }], value: s.auto ? '1' : '0' }
+  ]).then(function (v) {
+    if (!v) return;
+    var wasLinked = (UL.res[s.key] || {}).state === 'linked';
+    d.name = v[0] || d.name; d.look = v[1]; d.link = { nic: v[2], share: v[3] || 'd3 Projects', user: v[4], auto: v[6] === '1' };
+    var go = function () { rackEdit(); renderRack(); renderUplink(); if (wasLinked) UL.go('status'); };
+    if (v[5]) {
+      var ns = Logic.linkServers(cur().obj).filter(function (x) { return x.dev === d; })[0];
+      call('linkSetPassword', { ip: ns.ip, share: ns.share, user: ns.user, password: v[5] }).then(function (r) { toast(r.ok === false ? (r.error || 'Could not save the password') : 'Password saved', r.ok === false); go(); });
+    } else go();
+  });
+}
+$('ulSwitch').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { on: this.checked }); savePrefs(); if (this.checked) UL.start(); else UL.stop(); };
+$('ulInterval').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { interval: +this.value }); savePrefs(); if (UL.on) UL.start(); else updateUplink(); };
+$('ulLinkAll').onclick = function () { UL.go('link'); };
+$('ulUnlinkAll').onclick = function () { sheet('Unlink every server?', 'The folders are disconnected. Nothing on the servers is touched.').then(function (ok) { if (ok) UL.go('unlink'); }); };
+$('ulCheck').onclick = function () { UL.go(UL.on ? 'poll' : 'status'); };
+$('ulFolder').onclick = function () { call('linkOpen', { key: '' }); };
+$('ulAdd').onclick = function () {
+  var o = cur().obj; if (!o.rack) o.rack = { devices: [] };
+  var n = devs().filter(function (d) { return d.type === 'server'; }).length + 1;
+  var d = { name: 'disguise ' + n, type: 'server', look: 'gx3', nics: serverNics() }; o.rack.devices.push(d);
+  rackEdit(); renderRack(); renderUplink();
+  sheet('Add a media server', 'Type its IP on one network - the others fill in with the same last number.', [{ label: 'Name', placeholder: 'e.g. GX3P-A' }, { label: 'IP address', placeholder: 'e.g. 10.0.30.10' }]).then(function (v) {
+    if (!v) { o.rack.devices.splice(o.rack.devices.indexOf(d), 1); rackEdit(); renderRack(); renderUplink(); return; }
+    if (v[0]) d.name = v[0];
+    if (Logic.validIp(v[1])) {
+      var net = Logic.netFor(o, v[1]), nic = d.nics.filter(function (x) { return net && x.label.toLowerCase() === net.label.toLowerCase(); })[0] || d.nics.filter(function (x) { return /media/i.test(x.label); })[0] || d.nics[0];
+      if (nic) { nic.ip = v[1]; Logic.fillNics(o, d, nic); } else d.nics.push({ label: 'Media', ip: v[1] });
+    }
+    rackEdit(); renderRack(); renderUplink();
+  });
+};
+
 // Release test hook: what the window shows + one real ping through the app
 TT.smoke = function () {
   if (!TT._th) {   // cycle the window theme for real (not saved): dark -> light -> system
@@ -1255,8 +1521,9 @@ TT.smoke = function () {
       .then(function () { return call('setTheme', { theme: 'system', dark: Theme.isDark() }); })
       .then(function () { setTimeout(function () { TT._th = 'ok'; }, 4000); });   // let the window redraw several times first (a bad appearance crashes on redraw)
   }
+  if (!TT._ul) { TT._ul = 'wait'; UL.run('status', [{ key: 'smoke', ip: '127.0.0.1', share: 'none', user: '', auto: false }]).then(function (r) { var st = r.results && r.results.smoke && r.results.smoke.state; TT._ul = st === 'ready' || st === 'offline' ? 'ok:' + st : 'fail:' + JSON.stringify(r).slice(0, 200); }, function (e) { TT._ul = 'fail:' + e; }); }
   if (!TT._pt) { TT._pt = 'wait'; Mon.pingOnce(['127.0.0.1']).then(function (r) { TT._pt = (r.results && r.results['127.0.0.1'] != null) ? 'ok' : 'fail'; }, function () { TT._pt = 'fail'; }); }
-  return JSON.stringify({ shows: S.shows.length, adapters: S.adapters.length, version: S.version, prefs: !!$('prefsPage'), progress: !!$('prog'), rack: !!$('rackTab'), ping: TT._th === 'ok' ? TT._pt : 'wait', theme: TT._th });
+  return JSON.stringify({ shows: S.shows.length, adapters: S.adapters.length, version: S.version, prefs: !!$('prefsPage'), progress: !!$('prog'), rack: !!$('rackTab'), ping: TT._th === 'ok' && TT._ul !== 'wait' ? TT._pt : 'wait', theme: TT._th, uplink: TT._ul });
 };
 
 // ===================== preferences =====================
@@ -1366,6 +1633,8 @@ call('state').then(function (r) {
   renderAdapters(); selectShow(i);
   var mc = Mon.cfg(); $('monInterval').value = String(mc.interval); $('monWindow').value = String(mc.window);
   if (prefs() && prefs().monitor && prefs().monitor.on) { $('monSwitch').checked = true; Mon.start(); }
+  var uc = UL.cfg(); $('ulInterval').value = String(uc.interval);
+  if (uc.on) { $('ulSwitch').checked = true; UL.start(); } else UL.go('status', null, true);
   log('Shows folder: ' + (r.showsDir || '') + (r.version ? '   \u00b7   Trunk Tool ' + r.version : ''));
 });
 </script>

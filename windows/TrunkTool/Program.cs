@@ -168,6 +168,16 @@ namespace TrunkTool
                 }
             }
             if (action == "ping") { DoPing(id, data); return; }
+            if (action == "link") { Uplink.Run(data as Dictionary<string, object>).ContinueWith(t => BeginInvoke((Action)(() => Reply(id, json.Serialize(t.IsFaulted ? new Dictionary<string, object> { { "done", true }, { "results", new Dictionary<string, object>() }, { "error", t.Exception.InnerException.Message } } : t.Result))))); return; }
+            if (action == "linkOpen")
+            {
+                var k = Uplink.SafeKey((data as Dictionary<string, object>)?["key"] as string ?? "");
+                Directory.CreateDirectory(Uplink.Root);
+                var target = k.Length > 0 && Directory.Exists(Path.Combine(Uplink.Root, k)) ? Path.Combine(Uplink.Root, k) : Uplink.Root;
+                Process.Start("explorer.exe", "\"" + target + "\"");
+                Reply(id, "{}"); return;
+            }
+            if (action == "linkSetPassword") { Reply(id, json.Serialize(Uplink.SetPassword(data as Dictionary<string, object>))); return; }
             if (action == "setTheme")
             {
                 var td = data as Dictionary<string, object>;
@@ -306,7 +316,7 @@ namespace TrunkTool
                     var r = string.IsNullOrEmpty(inner) ? null : json.Deserialize<Dictionary<string, object>>(inner);
                     if (r != null && Convert.ToInt32(r["shows"]) > 0 && (r["ping"] as string) != "wait")
                     {
-                        var good = (r["ping"] as string) == "ok" && Equals(r["rack"], true);
+                        var good = (r["ping"] as string) == "ok" && Equals(r["rack"], true) && ((r.ContainsKey("uplink") ? r["uplink"] as string : "") ?? "").StartsWith("ok");
                         File.WriteAllText(Program.Smoke, (good ? "OK " : "FAIL ") + inner);
                         Close(); return;
                     }
@@ -315,6 +325,147 @@ namespace TrunkTool
             }
             catch (Exception ex) { File.WriteAllText(Program.Smoke, "FAIL smoke: " + ex.Message); }
             Close();
+        }
+    }
+
+    // ---------- Uplink: each server's share linked into its own folder (a folder link to \\ip\share) ----------
+    static class Uplink
+    {
+        public static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Trunk Tool Links");
+        static readonly string Vault = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TrunkTool", "uplink.dat");
+        static readonly JavaScriptSerializer J = new JavaScriptSerializer();
+        static readonly object VaultLock = new object();
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct NETRESOURCE { public int dwScope, dwType, dwDisplayType, dwUsage; public string lpLocalName, lpRemoteName, lpComment, lpProvider; }
+        [DllImport("mpr.dll", CharSet = CharSet.Unicode)] static extern int WNetAddConnection2(ref NETRESOURCE nr, string password, string user, int flags);
+        [DllImport("mpr.dll", CharSet = CharSet.Unicode)] static extern int WNetCancelConnection2(string name, int flags, bool force);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool GetDiskFreeSpaceEx(string dir, out ulong freeForUser, out ulong total, out ulong totalFree);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateSymbolicLink(string link, string target, int flags);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool RemoveDirectory(string path);
+
+        public static string SafeKey(string k)
+        {
+            var sb = new StringBuilder();
+            foreach (var c in k ?? "") sb.Append(char.IsLetterOrDigit(c) && c < 128 || c == ' ' || c == '.' || c == '_' || c == '-' ? c : '-');
+            var r = sb.ToString().Trim(' ', '.'); return r.Length > 60 ? r.Substring(0, 60) : r;
+        }
+        static string Str(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) && v != null ? v.ToString() : ""; }
+
+        static Dictionary<string, string> LoadVault()
+        {
+            try { if (File.Exists(Vault)) return J.Deserialize<Dictionary<string, string>>(File.ReadAllText(Vault)) ?? new Dictionary<string, string>(); } catch { }
+            return new Dictionary<string, string>();
+        }
+        static string GetPassword(string acct)
+        {
+            lock (VaultLock)
+            {
+                string b; if (!LoadVault().TryGetValue(acct, out b)) return null;
+                try { return Encoding.UTF8.GetString(System.Security.Cryptography.ProtectedData.Unprotect(Convert.FromBase64String(b), null, System.Security.Cryptography.DataProtectionScope.CurrentUser)); } catch { return null; }
+            }
+        }
+        public static Dictionary<string, object> SetPassword(Dictionary<string, object> d)
+        {
+            try
+            {
+                var ip = Str(d, "ip"); var share = Str(d, "share"); var user = Str(d, "user"); var pw = Str(d, "password");
+                var acct = user + "@" + ip + "/" + share;
+                lock (VaultLock)
+                {
+                    var v = LoadVault();
+                    if (pw.Length == 0) v.Remove(acct);
+                    else v[acct] = Convert.ToBase64String(System.Security.Cryptography.ProtectedData.Protect(Encoding.UTF8.GetBytes(pw), null, System.Security.Cryptography.DataProtectionScope.CurrentUser));
+                    Directory.CreateDirectory(Path.GetDirectoryName(Vault));
+                    File.WriteAllText(Vault, J.Serialize(v));
+                }
+                // So Explorer can open the folder link without asking (stored in this Windows account's Credential Manager)
+                if (pw.Length > 0 && user.Length > 0)
+                {
+                    var psi = new ProcessStartInfo("cmdkey.exe", "/add:" + ip + " /user:\"" + user.Replace("\"", "") + "\" /pass:\"" + pw.Replace("\"", "") + "\"") { CreateNoWindow = true, UseShellExecute = false };
+                    using (var p = Process.Start(psi)) p.WaitForExit(5000);
+                }
+                return new Dictionary<string, object> { { "ok", true } };
+            }
+            catch (Exception ex) { return new Dictionary<string, object> { { "ok", false }, { "error", ex.Message } }; }
+        }
+
+        static bool Reachable(string ip)
+        {
+            try
+            {
+                using (var c = new TcpClient())
+                {
+                    var t = c.ConnectAsync(ip, 445);
+                    return t.Wait(2000) && c.Connected;
+                }
+            }
+            catch { return false; }
+        }
+        // Free / total in KB, or null if the share doesn't answer within the time limit
+        static long[] Space(string unc)
+        {
+            var t = Task.Run(() => { ulong fu, tot, tf; return GetDiskFreeSpaceEx(unc, out fu, out tot, out tf) ? new long[] { (long)(fu / 1024), (long)(tot / 1024) } : null; });
+            return t.Wait(6000) ? t.Result : null;
+        }
+        static bool IsLink(string path) { try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; } catch { return false; } }   // the link itself, even when the server is gone
+
+        static Dictionary<string, object> R(string state, long[] sp = null, string msg = "")
+        {
+            var r = new Dictionary<string, object> { { "state", state }, { "msg", msg } };
+            if (sp != null) { r["free"] = sp[0]; r["total"] = sp[1]; }
+            return r;
+        }
+
+        static Dictionary<string, object> One(Dictionary<string, object> s, string op)
+        {
+            var key = SafeKey(Str(s, "key")); var ip = Str(s, "ip"); var share = Str(s, "share"); var user = Str(s, "user");
+            if (share.Length == 0) share = "d3 Projects";
+            var auto = Equals(s.ContainsKey("auto") ? s["auto"] : null, true);
+            IPAddress a;
+            if (key.Length == 0 || !IPAddress.TryParse(ip, out a) || a.AddressFamily != AddressFamily.InterNetwork) return R("offline", null, "no IP");
+            var unc = "\\\\" + ip + "\\" + share; var link = Path.Combine(Root, key);
+            var linked = IsLink(link); var reach = Reachable(ip);
+            if (op == "unlink")
+            {
+                WNetCancelConnection2(unc, 0, true);
+                if (linked) RemoveDirectory(link);   // removes only the link, never the server's files
+                return R(reach ? "ready" : "offline");
+            }
+            if (linked)
+            {
+                if (!reach) return R("stale", null, "linked, but " + ip + " is not answering on port 445");
+                var sp = Space(unc + "\\");
+                if (sp != null) return R("linked", sp);
+                WNetCancelConnection2(unc, 0, true);   // the connection went stale (dock replugged): connect again below
+            }
+            if (!reach) return R("offline", null, ip + " is not reachable on port 445");
+            if (op == "status" || (op == "poll" && !auto)) return R("ready");
+            var nr = new NETRESOURCE { dwType = 1, lpRemoteName = unc };
+            var u = user.Length > 0 ? user : "guest";
+            var code = WNetAddConnection2(ref nr, GetPassword(user + "@" + ip + "/" + share) ?? "", u, 0);
+            if (code != 0 && code != 1219 && code != 85) return R("failed", null, new System.ComponentModel.Win32Exception(code).Message);
+            var sp2 = Space(unc + "\\");
+            if (sp2 == null) return R("failed", null, "connected, but the share \"" + share + "\" didn't answer");
+            Directory.CreateDirectory(Root);
+            if (!IsLink(link))
+            {
+                if (Directory.Exists(link) && !Directory.EnumerateFileSystemEntries(link).Any()) Directory.Delete(link);
+                if (!CreateSymbolicLink(link, unc + "\\", 1 | 2)) return R("failed", sp2, "could not create the folder link: " + new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message);
+            }
+            return R("linked", sp2);
+        }
+
+        public static async Task<Dictionary<string, object>> Run(Dictionary<string, object> d)
+        {
+            var op = Str(d, "op"); if (op != "poll" && op != "link" && op != "unlink") op = "status";
+            var list = new List<Dictionary<string, object>>();
+            object v;
+            if (d != null && d.TryGetValue("servers", out v) && v is System.Collections.IEnumerable e) foreach (var x in e) if (x is Dictionary<string, object> m) list.Add(m);
+            var done = await Task.WhenAll(list.Select(m => Task.Run(() => { try { return new KeyValuePair<string, object>(SafeKey(Str(m, "key")), One(m, op)); } catch (Exception ex) { return new KeyValuePair<string, object>(SafeKey(Str(m, "key")), R("failed", null, ex.Message)); } })));
+            var res = new Dictionary<string, object>();
+            foreach (var kv in done) res[kv.Key] = kv.Value;
+            return new Dictionary<string, object> { { "done", true }, { "results", res }, { "root", Root } };
         }
     }
 }

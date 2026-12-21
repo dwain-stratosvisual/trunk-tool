@@ -45,6 +45,15 @@ Each show has a **Rack** tab: the devices in the media server rack, saved in the
 - **Three views** - **List** (edit devices, NICs, IPs and each device's height in rack units), **Compact** (every device as a tile with mini trails - see the whole rack at once) and **Rack** (your road case with a faceplate per device and a labelled indicator light per NIC). Media servers can use a **disguise** faceplate (gx 3, gx 2c, vx 4, vx 2, rx II - pick it in List view, or add a "disguise media server"). In Rack view set the case size (e.g. 28U, double wide), drag faceplates to where they really are, drop one outside the case to take it out, click one to edit it.
 - **Connected properly?** - each NIC shows which network it's on (`d3Net · VLAN 10`). If this computer has no adapter on that subnet it says **Not connected** - turn the trunk on, or check the switch port.
 
+### Uplink
+Each show has an **Uplink** tab: your media servers as gx-style faceplates, with each server's share (`d3 Projects`) linked into its own folder in **Trunk Tool Links** in your home folder.
+
+- **Auto Link** - when on, every server links itself as soon as it's reachable. Unplug the dock and plug it back in: the servers come back on their own and the d3 logos light up again. A server that drops off shows **SERVER LOST** in amber.
+- **The front screen** shows the name, IP and free space (e.g. `2.68 TB free of 13.97 TB`) with a capacity bar that turns red under 10 % free.
+- **Hover a server** for Open / Link / Settings. Double-click opens its folder. **Settings** sets the model, which NIC to link through (Media by default), the share name, username (blank = guest) and password.
+- Passwords are kept in the Mac's Keychain or your Windows account, never in the show file. Servers come from the show's Rack, so adding one in either tab adds it to both.
+- Mac: the share is mounted at `~/Trunk Tool Links/<server>` (no admin password needed). Windows: `%USERPROFILE%\Trunk Tool Links\<server>` is a folder link to `\\<ip>\<share>`.
+
 ### Preferences
 Click **Preferences** at the bottom of the sidebar (or Ctrl/Cmd + ,). Everything saves as you type and stays on this computer.
 

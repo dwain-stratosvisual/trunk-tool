@@ -120,6 +120,61 @@ function pingRead(id) {
   return { done: true, results: res, local: localAddrs() };
 }
 
+// ---------- uplink: each server's share mounted into its own folder ----------
+var LINKS = HOME + '/Trunk Tool Links', KC = 'Trunk Tool Uplink';
+var LINK_SH = [
+  'T() { s=$1; shift; perl -e \'alarm shift; exec @ARGV\' "$s" "$@"; }',
+  'E() { printf %s "$1" | perl -pe \'s/([^A-Za-z0-9._~-])/sprintf("%%%02X",ord($1))/ge\'; }',
+  'P() { m=$(printf %s "$5" | tr "|\\n\\r" "   " | cut -c1-160); echo "R|$1|$2|$3|$4|$m" >> "$OUT.tmp"; }',
+  // W secs cmd...: run in the background and stop waiting after secs (a dead SMB mount can hang df/umount for minutes)
+  'W() { s=$1; shift; f="$OUT.w$$.$RANDOM"; "$@" > "$f" 2>&1 & p=$!; i=0; while kill -0 $p 2>/dev/null && [ $i -lt $((s*5)) ]; do sleep 0.2; i=$((i+1)); done; kill -9 $p 2>/dev/null; cat "$f"; rm -f "$f"; }',
+  'SZ() { W 6 /bin/df -k "$1" | awk \'NR==2 && $2 ~ /^[0-9]+$/ {print $2, $4}\'; }',
+  'one() {',
+  '  key=$1 ip=$2 share=$3 user=$4 auto=$5 op=$6 mp="$ROOT/$1"',
+  '  m=0; /sbin/mount | grep -qF " on $mp (smbfs" && m=1',
+  '  r=0; T 3 /usr/bin/nc -z -G 2 "$ip" 445 >/dev/null 2>&1 && r=1',
+  '  if [ "$op" = unlink ]; then',
+  '    [ $m = 1 ] && { W 8 /sbin/umount "$mp" >/dev/null; /sbin/mount | grep -qF " on $mp (smbfs" && W 8 /usr/sbin/diskutil unmount force "$mp" >/dev/null; }',
+  '    rmdir "$mp" 2>/dev/null; [ $r = 1 ] && P "$key" ready || P "$key" offline; return; fi',
+  '  if [ $m = 1 ]; then',
+  '    [ $r = 0 ] && { P "$key" stale "" "" "mounted, but $ip is not answering on port 445"; return; }',
+  '    sz=$(SZ "$mp"); if [ -n "$sz" ]; then set -- $sz; P "$key" linked "$2" "$1"; return; fi',
+  '    W 8 /sbin/umount -f "$mp" >/dev/null; /sbin/mount | grep -qF " on $mp (smbfs" && W 8 /usr/sbin/diskutil unmount force "$mp" >/dev/null; m=0',   // stale mount: drop it and link again
+  '  fi',
+  '  [ $r = 0 ] && { P "$key" offline "" "" "$ip is not reachable on port 445"; return; }',
+  '  if [ "$op" = status ] || { [ "$op" = poll ] && [ "$auto" != 1 ]; }; then P "$key" ready; return; fi',
+  '  mkdir -p "$mp"',
+  '  pw=$(/usr/bin/security find-generic-password -s "' + 'Trunk Tool Uplink' + '" -a "$user@$ip/$share" -w 2>/dev/null)',
+  '  u=${user:-GUEST}; url="//$(E "$u"):$(E "$pw")@$ip/$(E "$share")"',
+  '  err=$(T 25 /sbin/mount_smbfs -N "$url" "$mp" 2>&1)',
+  '  if /sbin/mount | grep -qF " on $mp (smbfs"; then sz=$(SZ "$mp"); set -- $sz; P "$key" linked "$2" "$1"; else rmdir "$mp" 2>/dev/null; P "$key" failed "" "" "${err:-mount failed}"; fi',
+  '}'
+].join('\n');
+function linkStart(op, servers) {
+  op = ({ status: 1, poll: 1, link: 1, unlink: 1 })[op] ? op : 'status';
+  var id = 'l' + Date.now() + '_' + (++jobSeq), out = '/tmp/trunktool_' + id + '.link', f = '/tmp/trunktool_' + id + '.sh';
+  mkdirs(LINKS);
+  var lines = (servers || []).filter(function (x) { return x && /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(x.ip) && x.key; }).map(function (x) {
+    var key = String(x.key).replace(/[^A-Za-z0-9 ._-]/g, '-').replace(/^[ .]+/, '').slice(0, 60) || 'server';
+    return 'one ' + [key, x.ip, x.share || 'd3 Projects', x.user || '', x.auto ? '1' : '0', op].map(q).join(' ') + ' &';
+  });
+  writeText(f, 'OUT=' + q(out) + '\nROOT=' + q(LINKS) + '\n' + LINK_SH + '\n: > "$OUT.tmp"\n' + lines.join('\n') + '\nwait\nmv "$OUT.tmp" "$OUT"; rm -f ' + q(f) + '\n');
+  sh('/bin/bash ' + q(f) + ' >/dev/null 2>&1 &');
+  return { job: id, root: LINKS };
+}
+function linkRead(id) {
+  if (!/^l[\d_]+$/.test(String(id))) return { done: true, results: {} };
+  var out = '/tmp/trunktool_' + id + '.link', t = readText(out);
+  if (t === null) return { done: false };
+  sh('rm -f ' + q(out));
+  var res = {};
+  t.split('\n').forEach(function (l) {
+    var p = l.split('|'); if (p[0] !== 'R' || p.length < 6) return;
+    res[p[1]] = { state: p[2], free: p[3] ? +p[3] : null, total: p[4] ? +p[4] : null, msg: p.slice(5).join('|').trim() };
+  });
+  return { done: true, results: res, root: LINKS };
+}
+
 // ---------- settings ----------
 function loadSettings() { return readJson(SETTINGS) || {}; }
 function saveSettings(s) { mkdirs(DATA_DIR); writeText(SETTINGS, JSON.stringify(s, null, 2)); }
@@ -220,6 +275,16 @@ function handle(msg) {
     }
     case 'ping': return pingStart(d.ips);
     case 'pingRead': return pingRead(d.job);
+    case 'link': return linkStart(d.op, d.servers);
+    case 'linkRead': return linkRead(d.job);
+    case 'linkOpen': { var k = String(d.key || '').replace(/[^A-Za-z0-9 ._-]/g, '-'); mkdirs(LINKS); sh('open ' + q(k && exists(LINKS + '/' + k) ? LINKS + '/' + k : LINKS)); return {}; }
+    case 'linkSetPassword': {
+      var acct = (d.user || '') + '@' + d.ip + '/' + (d.share || 'd3 Projects');
+      sh('/usr/bin/security delete-generic-password -s ' + q(KC) + ' -a ' + q(acct) + ' >/dev/null 2>&1');
+      if (!d.password) return { ok: true };
+      sh('/usr/bin/security add-generic-password -U -s ' + q(KC) + ' -a ' + q(acct) + ' -w ' + q(d.password));
+      return { ok: sh('/usr/bin/security find-generic-password -s ' + q(KC) + ' -a ' + q(acct) + ' >/dev/null 2>&1 && echo ok').trim() === 'ok' };
+    }
     case 'savePrefs': { var sp = loadSettings(); sp.prefs = d.prefs; saveSettings(sp); return { ok: true }; }
     case 'openFolder': mkdirs(SHOWS_DIR); sh('open ' + q(SHOWS_DIR)); return {};
   }
@@ -299,7 +364,7 @@ function startSmokeTest() {
     if (Date.now() - started > 90000) { writeText(SMOKE, 'FAIL timeout'); timer.invalidate; $.NSApp.terminate(null); return; }
     webView.evaluateJavaScriptCompletionHandler("window.TT && TT.smoke ? TT.smoke() : ''", function (result, error) {
       var r = null; try { r = JSON.parse(ObjC.unwrap(result)); } catch (e) { }
-      if (r && r.shows > 0 && r.ping !== 'wait') { writeText(SMOKE, (r.ping === 'ok' && r.rack ? 'OK ' : 'FAIL ') + JSON.stringify(r)); $.NSApp.terminate(null); }
+      if (r && r.shows > 0 && r.ping !== 'wait') { writeText(SMOKE, (r.ping === 'ok' && r.rack && /^ok/.test(r.uplink || '') ? 'OK ' : 'FAIL ') + JSON.stringify(r)); $.NSApp.terminate(null); }
     });
   });
 }
