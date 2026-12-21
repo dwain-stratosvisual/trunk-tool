@@ -89,7 +89,7 @@ namespace TrunkTool
 
         static readonly Dictionary<string, string> Actions = new Dictionary<string, string> {
             { "state", "State" }, { "adapters", "Adapters" }, { "trunk", "Trunk" }, { "normal", "Normal" }, { "status", "Status" },
-            { "saveShow", "SaveShow" }, { "deleteShow", "DeleteShow" }, { "savePrefs", "SavePrefs" }, { "importShow", "ImportShow" } };
+            { "saveShow", "SaveShow" }, { "deleteShow", "DeleteShow" }, { "savePrefs", "SavePrefs" }, { "importShow", "ImportShow" }, { "danteInfo", "DanteInfo" }, { "danteSet", "DanteSet" } };
 
         public MainForm(string appDir)
         {

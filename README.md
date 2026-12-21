@@ -56,6 +56,14 @@ Each show has an **Uplink** tab: your media servers as gx-style faceplates, with
 - **Your own logo** - Preferences → Uplink → **Choose Image…** replaces the disguise logo on every faceplate (PNG, JPG or SVG; a plain black or white background is removed for you). **Use Default** puts the disguise logo back. Sliders below it set **Logo size**, **Glow amount**, **Pulse depth**, **Pulse speed** and **Ripple delay**, and **Ripple pattern** picks how the pulse moves through the rack (Together, Top to bottom, One by one). **Reset All** puts them back. It's stored in your preferences on this computer, not in show files.
 - Mac: the share is mounted at `~/Trunk Tool Links/<server>` (no admin password needed). Windows: `%USERPROFILE%\Trunk Tool Links\<server>` is a folder link to `\\<ip>\<share>`.
 
+### Dante
+Dante can't run over the VLAN trunk, so it gets its own adapter (e.g. the USB / dock 1G port). The **Dante** tab shows that adapter's live IP, mask, router and link.
+
+- **DHCP** - one tap when the gig hands out addresses. With no DHCP server the adapter falls back to 169.254.x.x, which Dante also uses.
+- **Fixed IP** - your IP, mask and optional router (leave it empty so internet stays on Wi-Fi).
+- **Presets** - save fixed IPs by venue or show and switch with one tap.
+- It won't touch the adapter that carries the trunk. Settings are kept on this computer, not in show files. The Mac asks for your password, like turning the trunk on.
+
 ### Preferences
 Click **Preferences** at the bottom of the sidebar (or Ctrl/Cmd + ,). Everything saves as you type and stays on this computer.
 

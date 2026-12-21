@@ -289,6 +289,16 @@ details[open] summary:before{content:"\25BE  "}
 .look-d3.u1 .d3-lcd{padding:1px 6px}
 .look-d3.u1 .fl-ms{display:none}
 /* uplink */
+.dn-ico{background:linear-gradient(135deg,#ff453a,#d70015)!important;color:#fff!important}
+.dn-now{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim);text-align:right;-webkit-user-select:text;user-select:text}
+.dn-warn{display:none;margin:10px 0 0;padding:9px 14px;border-radius:10px;background:rgba(255,159,10,.14);color:#c77c02;font-size:12.5px}
+.dn-warn.show{display:block}
+.dn-presets{display:flex;flex-wrap:wrap;gap:8px}
+.dn-chip{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:10px;background:var(--card);box-shadow:var(--shadow);cursor:default}
+.dn-chip.on{box-shadow:0 0 0 2px var(--accent,#0a84ff)}
+.dn-chip b{font-weight:600}.dn-chip span{color:var(--dim);font-variant-numeric:tabular-nums;font-size:12.5px}
+.dn-chip button{border:none;background:none;color:var(--faint);font-size:15px;line-height:1;padding:2px 6px;border-radius:6px;cursor:default}.dn-chip button:hover{color:var(--text);background:var(--field)}
+.dn-chip.dhcp b{color:var(--green)}
 .ulbar{display:flex;align-items:center;gap:12px;padding:14px 18px}
 .ulbar .txt{flex:1;min-width:0}
 .ulbar select{min-width:0;width:auto}
@@ -474,7 +484,7 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
 <main><div class="wrap" id="page"><div id="showPage">
  <div class="title"><input id="showName" spellcheck="false" title="Click to rename the show"></div>
  <div id="notes"></div>
- <div class="seg" id="tabs"><button data-tab="trunk" class="on">Trunk</button><button data-tab="rack">Rack <span class="badge" id="rackBadge"></span></button><button data-tab="uplink">Uplink <span class="badge" id="ulBadge"></span></button></div>
+ <div class="seg" id="tabs"><button data-tab="trunk" class="on">Trunk</button><button data-tab="rack">Rack <span class="badge" id="rackBadge"></span></button><button data-tab="uplink">Uplink <span class="badge" id="ulBadge"></span></button><button data-tab="dante">Dante</button></div>
 
  <div id="trunkTab">
  <div class="card hero" id="hero">
@@ -514,6 +524,33 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
   <div class="empty" id="ulEmpty" style="padding:34px 0 10px">No media servers in this show yet. Add one here or in the Rack tab.</div>
   <div class="hint">Each server's share is linked into its own folder in <b id="ulRoot">Trunk Tool Links</b>. With Auto Link on, servers link themselves the moment they're reachable - unplug the dock, plug it back in, and they light up again.</div>
   <div class="card ul-hist" id="ulHist"></div>
+ </div>
+
+ <div id="danteTab" style="display:none">
+  <div class="card ulbar" id="dnBar">
+   <div class="ul-ico dn-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></div>
+   <div class="txt"><div class="t1" id="dnTitle" style="font-size:16px;font-weight:600">Dante</div><div class="t2" id="dnSub" style="color:var(--dim);font-size:13px">Looking at the adapter&hellip;</div></div>
+   <div class="seg" id="dnMode" style="margin:0"><button data-m="dhcp">DHCP</button><button data-m="manual">Fixed IP</button></div>
+  </div>
+  <div class="dn-warn" id="dnWarn"></div>
+
+  <div class="group-title">Adapter</div>
+  <div class="card">
+   <div class="row"><span class="status-dot" id="dnDot"></span><span class="lbl">Dante adapter<span class="sub">Its own port - Dante doesn't run over the VLAN trunk.</span></span><select id="dnAdapter"></select><button class="sq" id="dnRefresh" title="Look for adapters again">&#x21bb;</button></div>
+   <div class="row"><span class="lbl">Right now</span><span class="dn-now" id="dnNow">-</span></div>
+  </div>
+
+  <div class="group-title">Fixed IP</div>
+  <div class="card">
+   <div class="row"><span class="lbl">IP address</span><input class="field" id="dnIp" spellcheck="false" placeholder="e.g. 169.254.10.100"></div>
+   <div class="row"><span class="lbl">Subnet mask</span><input class="field" id="dnMask" spellcheck="false" placeholder="255.255.255.0"></div>
+   <div class="row"><span class="lbl">Router<span class="sub">Leave empty so internet stays on Wi-Fi.</span></span><input class="field" id="dnRouter" spellcheck="false" placeholder="none"></div>
+  </div>
+  <div class="bar"><button class="btn" id="dnSavePreset">Save as Preset</button><span class="sp"></span><button class="btn primary" id="dnApply">Use This Fixed IP</button></div>
+
+  <div class="group-title">Presets</div>
+  <div class="dn-presets" id="dnPresets"></div>
+  <div class="hint">Tap <b>DHCP</b> when the gig hands out addresses, tap a preset or <b>Fixed IP</b> to go back to yours. With DHCP and no DHCP server, the adapter falls back to a 169.254.x.x address, which Dante uses too. Saved on this computer only.</div>
  </div>
 
  <div id="rackTab" style="display:none">
@@ -1292,12 +1329,126 @@ $('addDevice').onclick = function () {
   });
 };
 function showTab(t) {
-  S.tab = t; $('trunkTab').style.display = t === 'trunk' ? '' : 'none'; $('rackTab').style.display = t === 'rack' ? '' : 'none'; $('uplinkTab').style.display = t === 'uplink' ? '' : 'none';
+  S.tab = t; $('trunkTab').style.display = t === 'trunk' ? '' : 'none'; $('rackTab').style.display = t === 'rack' ? '' : 'none'; $('uplinkTab').style.display = t === 'uplink' ? '' : 'none'; $('danteTab').style.display = t === 'dante' ? '' : 'none';
   if (t === 'uplink') renderUplink();
+  Dn.show(t === 'dante');
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.className = b.getAttribute('data-tab') === t ? 'on' : ''; });
   setWide();
 }
 Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { showTab(b.getAttribute('data-tab')); }; });
+
+// ===================== dante =====================
+// Dante can't ride the trunk, so it gets its own adapter: flip it between DHCP and a fixed IP in one tap
+var Dn = {
+  info: null, timer: 0, busy: false, waitDhcp: 0,
+  cfg: function () { var d = (prefs() && prefs().dante) || {}; return { adapter: d.adapter || '', ip: d.ip || '', mask: d.mask || '255.255.255.0', router: d.router || '', presets: Array.isArray(d.presets) ? d.presets : [] }; },
+  save: function (ch) { var pr = editPrefs(); pr.dante = Object.assign(Dn.cfg(), ch); savePrefs(); },
+  trunkDev: function () { return isOn() ? S.settings.adapter : ''; },
+  dev: function () { return $('dnAdapter').value; },
+  show: function (on) {
+    clearInterval(Dn.timer); Dn.timer = 0;
+    if (!on) return;
+    Dn.render(); Dn.refresh();
+    Dn.timer = setInterval(function () { if (S.tab === 'dante' && !Dn.busy) Dn.refresh(); }, 4000);
+  },
+  render: function () {
+    var c = Dn.cfg(), sel = $('dnAdapter'), td = Dn.trunkDev(), keep = sel.value;
+    sel.innerHTML = '';
+    if (!S.adapters.length) sel.innerHTML = '<option value="">No wired adapter found</option>';
+    S.adapters.forEach(function (a) { var o = document.createElement('option'); o.value = a.dev; o.textContent = a.port + (a.dev === td ? '  \u00b7  trunk' : a.up ? '  \u00b7  ' + (a.speed || 'connected') : '  \u00b7  not connected'); sel.appendChild(o); });
+    var has = function (d) { return d && S.adapters.some(function (a) { return a.dev === d; }); };
+    var pick = S.adapters.filter(function (a) { return a.dev !== td && a.up; })[0] || S.adapters.filter(function (a) { return a.dev !== td; })[0];
+    sel.value = has(keep) ? keep : has(c.adapter) ? c.adapter : pick ? pick.dev : '';
+    if (document.activeElement !== $('dnIp')) $('dnIp').value = c.ip;
+    if (document.activeElement !== $('dnMask')) $('dnMask').value = c.mask;
+    if (document.activeElement !== $('dnRouter')) $('dnRouter').value = c.router;
+    Dn.renderPresets(); Dn.renderInfo();
+  },
+  renderPresets: function () {
+    var box = $('dnPresets'), c = Dn.cfg(), i = Dn.info; box.innerHTML = '';
+    var chip = function (cls, html, on, click, del) {
+      var e = document.createElement('div'); e.className = 'dn-chip ' + cls + (on ? ' on' : ''); e.innerHTML = html; e.onclick = click;
+      if (del) { var x = document.createElement('button'); x.textContent = '\u00d7'; x.title = 'Remove this preset'; x.onclick = function (ev) { ev.stopPropagation(); del(); }; e.appendChild(x); }
+      box.appendChild(e);
+    };
+    chip('dhcp', '<b>DHCP</b><span>automatic</span>', i && i.mode === 'dhcp', function () { Dn.apply({ mode: 'dhcp' }); });
+    c.presets.forEach(function (p, k) {
+      chip('', '<b>' + esc(p.name) + '</b><span>' + esc(p.ip) + (p.mask !== '255.255.255.0' ? ' / ' + esc(p.mask) : '') + (p.router ? ' via ' + esc(p.router) : '') + '</span>',
+        i && i.mode === 'manual' && i.cfgIp === p.ip || (i && i.mode === 'manual' && i.ip === p.ip),
+        function () { $('dnIp').value = p.ip; $('dnMask').value = p.mask; $('dnRouter').value = p.router || ''; Dn.apply({ mode: 'manual', ip: p.ip, mask: p.mask, router: p.router || '' }); },
+        function () { var ps = Dn.cfg().presets.slice(); ps.splice(k, 1); Dn.save({ presets: ps }); Dn.renderPresets(); });
+    });
+  },
+  renderInfo: function () {
+    var i = Dn.info, td = Dn.trunkDev(), dev = Dn.dev(), a = S.adapters.filter(function (x) { return x.dev === dev; })[0];
+    var warn = !dev ? 'Plug in the adapter you use for Dante, then press \u21bb.' : dev === td ? 'That adapter carries the VLAN trunk. Pick the adapter Dante is plugged into.' : '';
+    $('dnWarn').textContent = warn; $('dnWarn').className = 'dn-warn' + (warn ? ' show' : '');
+    $('dnDot').className = 'status-dot' + (i && i.up ? ' up' : '');
+    var mode = i && i.ok ? i.mode : '';
+    Array.prototype.forEach.call(document.querySelectorAll('#dnMode button'), function (b) { b.className = b.getAttribute('data-m') === mode ? 'on' : ''; });
+    var off = !!warn || Dn.busy;
+    Array.prototype.forEach.call(document.querySelectorAll('#dnMode button, #dnApply, #dnPresets .dn-chip'), function (b) { b.disabled = off; b.style.opacity = off ? '.5' : ''; b.style.pointerEvents = off ? 'none' : ''; });
+    if (!i || !i.ok) { $('dnSub').textContent = i && i.error ? i.error : (a ? a.port : 'Pick the Dante adapter'); $('dnNow').textContent = '-'; return; }
+    var ll = /^169\.254\./.test(i.ip);
+    var how = i.mode === 'dhcp' ? (Dn.waitDhcp ? 'DHCP - asking for an address\u2026' : !i.ip ? 'DHCP - no address yet' : ll ? 'DHCP - no DHCP server, using a 169.254 address' : 'DHCP') : i.mode === 'manual' ? 'Fixed IP' : i.mode === 'off' ? 'IPv4 is off' : 'Not set up yet';
+    $('dnTitle').textContent = 'Dante' + (i.ip ? ' \u00b7 ' + i.ip : '');
+    $('dnSub').textContent = (a ? a.portName || a.port : dev) + ' \u00b7 ' + (i.up ? (i.speed || 'connected') : 'cable not connected') + ' \u00b7 ' + how;
+    $('dnNow').textContent = i.ip ? i.ip + ' / ' + i.mask + (i.router ? ' \u00b7 router ' + i.router : ' \u00b7 no router') : 'no IP address';
+    Dn.renderPresets();
+    Array.prototype.forEach.call(document.querySelectorAll('#dnPresets .dn-chip'), function (b) { b.style.opacity = off ? '.5' : ''; b.style.pointerEvents = off ? 'none' : ''; });
+  },
+  refresh: function () {
+    var dev = Dn.dev(); if (!dev) { Dn.info = null; Dn.renderInfo(); return Promise.resolve(); }
+    return call('danteInfo', { adapter: dev }).then(function (r) {
+      if (dev !== Dn.dev()) return;
+      Dn.info = r;
+      if (Dn.waitDhcp && (r.mode !== 'dhcp' || (r.ip && !/^169\.254\./.test(r.ip)) || Date.now() > Dn.waitDhcp)) {
+        if (r.mode === 'dhcp') log(r.ip && !/^169\.254\./.test(r.ip) ? 'Dante: DHCP gave ' + r.ip : 'Dante: no DHCP server answered' + (r.ip ? ' - using ' + r.ip : ''));
+        Dn.waitDhcp = 0;
+      }
+      Dn.renderInfo();
+      if (Dn.waitDhcp) setTimeout(Dn.refresh, 1500);
+    });
+  },
+  fixed: function () {
+    var ip = $('dnIp').value.trim(), mask = $('dnMask').value.trim() || '255.255.255.0', rt = $('dnRouter').value.trim();
+    if (!Logic.validIp(ip)) { toast('Type the fixed IP first', true); $('dnIp').focus(); return null; }
+    if (!Logic.validIp(mask)) { toast('That subnet mask doesn\'t look right', true); $('dnMask').focus(); return null; }
+    if (rt && !Logic.validIp(rt)) { toast('That router address doesn\'t look right', true); $('dnRouter').focus(); return null; }
+    return { mode: 'manual', ip: ip, mask: mask, router: rt };
+  },
+  apply: function (p) {
+    var dev = Dn.dev(); if (!dev || dev === Dn.trunkDev() || Dn.busy) return;
+    var a = S.adapters.filter(function (x) { return x.dev === dev; })[0];
+    if (p.mode === 'manual') Dn.save({ adapter: dev, ip: p.ip, mask: p.mask, router: p.router }); else Dn.save({ adapter: dev });
+    Dn.busy = true; Dn.renderInfo();
+    act('danteSet', Object.assign({ adapter: dev }, p), '\u2014 Dante: ' + (a ? a.portName || a.port : dev) + ' to ' + (p.mode === 'dhcp' ? 'DHCP' : p.ip)).then(function (r) {
+      Dn.busy = false;
+      if (r.ok === false) { toast(r.error || 'Could not change the Dante adapter', true); Dn.renderInfo(); return; }
+      toast(p.mode === 'dhcp' ? 'Dante on DHCP' : 'Dante on ' + p.ip);
+      if (p.mode === 'dhcp') Dn.waitDhcp = Date.now() + 20000;
+      setTimeout(Dn.refresh, 800);
+    });
+  }
+};
+Array.prototype.forEach.call(document.querySelectorAll('#dnMode button'), function (b) {
+  b.onclick = function () {
+    if (b.getAttribute('data-m') === 'dhcp') return Dn.apply({ mode: 'dhcp' });
+    var f = Dn.fixed(); if (f) Dn.apply(f);
+  };
+});
+$('dnApply').onclick = function () { var f = Dn.fixed(); if (f) Dn.apply(f); };
+['dnIp', 'dnMask', 'dnRouter'].forEach(function (id) { $(id).onkeydown = function (e) { if (e.key === 'Enter') $('dnApply').click(); }; });
+$('dnAdapter').onchange = function () { Dn.save({ adapter: Dn.dev() }); Dn.info = null; Dn.renderInfo(); Dn.refresh(); };
+$('dnRefresh').onclick = function () { call('adapters').then(function (r) { S.adapters = r.adapters || []; renderAdapters(); Dn.render(); Dn.refresh(); }); };
+$('dnSavePreset').onclick = function () {
+  var f = Dn.fixed(); if (!f) return;
+  sheet('Save preset', 'A name for ' + f.ip + ', e.g. the venue or show.', [{ label: 'Name', placeholder: 'e.g. Passion 2027' }]).then(function (v) {
+    if (!v) return; var n = v[0] || f.ip;
+    var ps = Dn.cfg().presets.filter(function (p) { return p.name !== n; }); ps.push({ name: n, ip: f.ip, mask: f.mask, router: f.router });
+    Dn.save({ presets: ps }); Dn.renderPresets(); toast('Preset saved');
+  });
+};
 
 // ===================== monitor =====================
 var Mon = {

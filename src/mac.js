@@ -196,6 +196,32 @@ function linkRead(id) {
   return { done: true, results: res, root: LINKS };
 }
 
+// ---------- dante: a plain (untagged) adapter switched between DHCP and a fixed IP ----------
+function hexMask(h) { var m = parseInt(h, 16); return [24, 16, 8, 0].map(function (b) { return (m >>> b) & 255; }).join('.'); }
+function danteInfo(dev) {
+  if (!/^en\d+$/.test(String(dev))) return { ok: false, error: 'Pick the Dante adapter.' };
+  var t = sh(SH_HELPERS + '\ns=$(svc_for_dev ' + q(dev) + '); echo "SVC:$s"; [ -n "$s" ] && networksetup -getinfo "$s"; echo "@@IF"; ifconfig ' + q(dev) + ' 2>/dev/null; echo "@@RT"; ipconfig getoption ' + q(dev) + ' router 2>/dev/null');
+  var svc = (/^SVC:(.*)$/m.exec(t) || [])[1] || '', info = t.split('@@IF')[0], ifc = (t.split('@@IF')[1] || '').split('@@RT')[0], rt = (t.split('@@RT')[1] || '').trim();
+  var inet = /inet (\d+\.\d+\.\d+\.\d+) netmask 0x([0-9a-f]+)/.exec(ifc);
+  var sp = (/media: autoselect \(([^ <)]*)/.exec(ifc) || [])[1] || '';
+  sp = sp.replace(/^(\d+)Gbase.*/, '$1 Gb/s').replace(/^(\d+)base.*/, '$1 Mb/s').replace(/^1000 Mb\/s$/, '1 Gb/s');
+  var g = function (k) { var m = new RegExp('^' + k + ': (.*)$', 'm').exec(info); return m && m[1] !== 'none' ? m[1].trim() : ''; };
+  return { ok: true, service: svc, mode: /DHCP Configuration/.test(info) ? 'dhcp' : /Manual Configuration/.test(info) ? 'manual' : svc ? 'off' : 'none',
+    ip: inet ? inet[1] : '', mask: inet ? hexMask(inet[2]) : '', router: g('Router') || (/^\d+\.\d+\.\d+\.\d+$/.test(rt) ? rt : ''),
+    cfgIp: g('IP address'), cfgMask: g('Subnet mask'), up: /status: active/.test(ifc), speed: sp };
+}
+function danteSet(d) {
+  var dev = String(d.adapter || ''), ipRe = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+  if (!/^en\d+$/.test(dev)) return { ok: false, error: 'Pick the Dante adapter.' };
+  if (d.mode === 'manual' && (!ipRe.test(d.ip) || !ipRe.test(d.mask) || (d.router && !ipRe.test(d.router)))) return { ok: false, error: 'Check the IP, mask and router.' };
+  var L = ['echo "@@P 20 Finding the network service"', 's=$(svc_for_dev ' + q(dev) + ')',
+    '[ -z "$s" ] && { networksetup -createnetworkservice ' + q('Dante') + ' ' + q(dev) + '; s=' + q('Dante') + '; }'];
+  if (d.mode === 'dhcp') L.push('echo "@@P 60 DHCP"', 'networksetup -setdhcp "$s"', 'echo "Dante adapter ' + dev + ' -> DHCP"');
+  else L.push('echo "@@P 60 ' + d.ip + '"', 'networksetup -setmanual "$s" ' + q(d.ip) + ' ' + q(d.mask) + (d.router ? ' ' + q(d.router) : ''), 'echo "Dante adapter ' + dev + ' -> ' + d.ip + ' / ' + d.mask + (d.router ? ' via ' + d.router : '') + '"');
+  L.push('echo "@@P 100 Done"');
+  return startAdminJob(L.join('\n'), function () { return null; });
+}
+
 // ---------- settings ----------
 function loadSettings() { return readJson(SETTINGS) || {}; }
 function saveSettings(s) { mkdirs(DATA_DIR); writeText(SETTINGS, JSON.stringify(s, null, 2)); }
@@ -313,6 +339,8 @@ function handle(msg) {
       sh('/usr/bin/security add-generic-password -U -s ' + q(KC) + ' -a ' + q(acct) + ' -w ' + q(d.password));
       return { ok: sh('/usr/bin/security find-generic-password -s ' + q(KC) + ' -a ' + q(acct) + ' >/dev/null 2>&1 && echo ok').trim() === 'ok' };
     }
+    case 'danteInfo': return danteInfo(d.adapter);
+    case 'danteSet': return danteSet(d);
     case 'savePrefs': { var sp = loadSettings(); sp.prefs = d.prefs; saveSettings(sp); return { ok: true }; }
     case 'openFolder': mkdirs(SHOWS_DIR); sh('open ' + q(SHOWS_DIR)); return {};
   }

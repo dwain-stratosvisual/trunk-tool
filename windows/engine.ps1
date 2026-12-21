@@ -294,6 +294,40 @@ try {
                $err = Invoke-Normal $s
                Set-Prop $s "mode" "Normal"; Save-Settings $s
                Done @{ ok = (-not $err); error = $err; settings = $s } }
+  "DanteInfo" { $na = Get-Wired | Where-Object { $_.MacAddress -eq $Payload.adapter } | Select-Object -First 1
+               if (-not $na) { Done @{ ok = $false; error = "That adapter isn't plugged in." } }
+               $if4 = Get-NetIPInterface -InterfaceIndex $na.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue
+               $bound = (Get-NetAdapterBinding -Name $na.Name -ComponentID ms_tcpip -ErrorAction SilentlyContinue).Enabled
+               $a = Get-NetIPAddress -InterfaceIndex $na.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Sort-Object { $_.PrefixOrigin -eq "WellKnown" } | Select-Object -First 1
+               $gw = (Get-NetRoute -InterfaceIndex $na.ifIndex -DestinationPrefix "0.0.0.0/0" -ErrorAction SilentlyContinue | Select-Object -First 1).NextHop
+               $mask = ""; if ($a) { $b = [uint32]0; if ($a.PrefixLength -gt 0) { $b = [uint32]([math]::Pow(2, 32) - [math]::Pow(2, 32 - $a.PrefixLength)) }; $mask = (3, 2, 1, 0 | ForEach-Object { ($b -shr (8 * $_)) -band 255 }) -join "." }
+               Done @{ ok = $true; text = ""; service = $na.Name; mode = $(if (-not $bound) { "off" } elseif ($if4.Dhcp -eq "Enabled") { "dhcp" } else { "manual" })
+                       ip = $(if ($a) { $a.IPAddress } else { "" }); mask = $mask; router = $(if ($gw -and $gw -ne "0.0.0.0") { $gw } else { "" })
+                       up = ($na.Status -eq "Up"); speed = $(if ($na.Status -eq "Up") { $na.LinkSpeed } else { "" }) } }
+  "DanteSet"  { $na = Get-Wired | Where-Object { $_.MacAddress -eq $Payload.adapter } | Select-Object -First 1
+               if (-not $na) { Fail "That adapter isn't plugged in." }
+               $s = Load-Settings
+               if ($s.mode -eq "Trunk" -and $s.adapter -eq $Payload.adapter) { Fail "That adapter carries the trunk - pick the Dante adapter." }
+               Progress 20 "Preparing $($na.Name)"
+               Enable-NetAdapterBinding -Name $na.Name -ComponentID ms_tcpip -ErrorAction SilentlyContinue
+               if ($Payload.mode -eq "dhcp") {
+                 Progress 60 "DHCP"
+                 netsh interface ipv4 set address name="$($na.Name)" source=dhcp | Out-Null; $rc = $LASTEXITCODE
+                 netsh interface ipv4 set dnsservers name="$($na.Name)" source=dhcp | Out-Null
+                 ipconfig /renew "$($na.Name)" 2>&1 | Out-Null
+                 Log "Dante adapter $($na.Name) -> DHCP"
+               } else {
+                 $ok = { param($x) $x -match '^\d{1,3}(\.\d{1,3}){3}$' }
+                 if (-not (& $ok $Payload.ip) -or -not (& $ok $Payload.mask) -or ($Payload.router -and -not (& $ok $Payload.router))) { Fail "Check the IP, mask and router." }
+                 Progress 60 $Payload.ip
+                 if ($Payload.router) { netsh interface ipv4 set address name="$($na.Name)" static $Payload.ip $Payload.mask $Payload.router | Out-Null }
+                 else { netsh interface ipv4 set address name="$($na.Name)" static $Payload.ip $Payload.mask | Out-Null }
+                 $rc = $LASTEXITCODE
+                 Log "Dante adapter $($na.Name) -> $($Payload.ip) / $($Payload.mask)$(if ($Payload.router) { " via $($Payload.router)" })"
+               }
+               Progress 100 "Done"
+               if ($rc -ne 0) { Fail "Windows refused the change (netsh $rc) - see Activity." }
+               Done @{ ok = $true } }
   "Repair"   { $s = Load-Settings; if ($s.mode -eq "Trunk") { [void](Invoke-Trunk $s) }; exit }
   default    { Done @{ text = "Unknown action $Action" } }
  }
