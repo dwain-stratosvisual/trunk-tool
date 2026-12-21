@@ -260,6 +260,13 @@ function handle(msg) {
       var name = safeFile(src.split('/').pop()); mkdirs(SHOWS_DIR); writeText(SHOWS_DIR + '/' + name, JSON.stringify(o, null, 2));
       return { shows: loadShows(), file: name, text: 'Imported ' + name };
     }
+    case 'pickImage': {   // a logo for the Uplink faceplates; the page shrinks it before saving
+      var ip; try { ip = app.chooseFile({ withPrompt: 'Pick a logo image (PNG with a transparent background works best):', ofType: ['public.image'] }).toString(); } catch (e) { return { cancelled: true }; }
+      var nd = $.NSData.dataWithContentsOfFile(ip); if (!nd || nd.isNil()) return { error: 'Could not read that image.' };
+      if (nd.length > 8000000) return { error: 'That image is over 8 MB - pick a smaller one.' };
+      var ext = ip.split('.').pop().toLowerCase(), mime = ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'tif' || ext === 'tiff' ? 'image/tiff' : 'image/' + ext;
+      return { dataUrl: 'data:' + mime + ';base64,' + ObjC.unwrap(nd.base64EncodedStringWithOptions(0)), name: ip.split('/').pop() };
+    }
     case 'jobStatus': return jobStatus(d.job);
     case 'setTheme': {   // title bar and window chrome follow the app's theme
       // Method calls only: assigning JS null to the property hands AppKit a non-appearance object and crashes the window

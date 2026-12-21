@@ -167,6 +167,19 @@ namespace TrunkTool
                     data = new Dictionary<string, object> { { "path", d.FileName } };
                 }
             }
+            if (action == "pickImage")
+            {
+                using (var d = new OpenFileDialog { Filter = "Images (*.png;*.jpg;*.jpeg;*.svg;*.gif;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.svg;*.gif;*.webp;*.bmp", Title = "Pick a logo image (PNG with a transparent background works best)" })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) { Reply(id, "{\"cancelled\":true}"); return; }
+                    var fi = new FileInfo(d.FileName);
+                    if (fi.Length > 8000000) { Reply(id, "{\"error\":\"That image is over 8 MB - pick a smaller one.\"}"); return; }
+                    var ext = fi.Extension.ToLowerInvariant().TrimStart('.');
+                    var mime = ext == "svg" ? "image/svg+xml" : ext == "jpg" || ext == "jpeg" ? "image/jpeg" : "image/" + ext;
+                    Reply(id, json.Serialize(new Dictionary<string, object> { { "dataUrl", "data:" + mime + ";base64," + Convert.ToBase64String(File.ReadAllBytes(d.FileName)) }, { "name", fi.Name } }));
+                }
+                return;
+            }
             if (action == "ping") { DoPing(id, data); return; }
             if (action == "link") { Uplink.Run(data as Dictionary<string, object>).ContinueWith(t => BeginInvoke((Action)(() => Reply(id, json.Serialize(t.IsFaulted ? new Dictionary<string, object> { { "done", true }, { "results", new Dictionary<string, object>() }, { "error", t.Exception.InnerException.Message } } : t.Result))))); return; }
             if (action == "linkOpen")

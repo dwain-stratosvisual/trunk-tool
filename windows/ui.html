@@ -354,7 +354,7 @@ details[open] summary:before{content:"\25BE  "}
 /* bottom-right plate: ports, model and the disguise logo */
 .ufp-badge{position:absolute;z-index:2;right:0;bottom:0;width:var(--bw);height:calc(var(--k)*var(--p)*1px);display:flex;align-items:center;gap:calc(var(--k)*16px);padding:0 calc(var(--k)*22px) 0 calc(var(--k)*26px);
  background:linear-gradient(180deg,#1a1a1d,#0e0e10);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 1px 0 0 rgba(255,255,255,.04),0 -2px 6px rgba(0,0,0,.6);clip-path:polygon(calc(var(--k)*10px) 0,100% 0,100% 100%,0 100%,0 calc(var(--k)*10px))}
-.ufp-io{display:flex;flex-direction:column;align-items:center;gap:calc(var(--k)*var(--p)*.12px)}
+.ufp-io{flex:0 1 auto;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:calc(var(--k)*var(--p)*.12px)}
 .ufp-usb{display:flex;align-items:center;gap:calc(var(--k)*9px)}
 .ufp-usb u{width:calc(var(--k)*31px);height:calc(var(--k)*13px);border-radius:1px;background:#2f8ae8;box-shadow:inset 0 0 0 calc(var(--k)*1.5px) #c9d6e3,inset 0 calc(var(--k)*-4px) 0 #0b2f5c}
 .ufp-jack{width:calc(var(--k)*19px);height:calc(var(--k)*19px);border-radius:50%;background:radial-gradient(circle,#000 34%,#3a3a3e 38%,#8e8e93 52%,#2a2a2d 62%)}
@@ -364,7 +364,7 @@ details[open] summary:before{content:"\25BE  "}
 .ufp.linked .ufp-dot{background:#3fa9ff;box-shadow:0 0 5px #3fa9ff}
 .ufp.stale .ufp-dot{background:#ff9f0a;box-shadow:0 0 5px #ff9f0a;animation:ulblink 1s steps(2) infinite}
 .ufp.failed .ufp-dot{background:#ff453a;box-shadow:0 0 5px #ff453a}
-.ufp-mdl{margin-left:auto;text-align:right;white-space:nowrap;color:#d1d1d6;font:300 max(8px,calc(var(--k)*24px))/1 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.3px}
+.ufp-mdl{flex:none;margin-left:auto;text-align:right;white-space:nowrap;color:#d1d1d6;font:300 max(8px,calc(var(--k)*24px))/1 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.3px}
 .ufp-mdl sup{font-size:.6em;vertical-align:.55em;margin-left:1px}
 .ufp.plus .ufp-mdl{font:800 max(7px,calc(var(--k)*17px))/1.05 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.2px;color:#f2f2f7}
 .ufp.plus .ufp-mdl small{display:block;font-size:.82em;font-weight:500;color:#c7c7cc}
@@ -381,6 +381,12 @@ details[open] summary:before{content:"\25BE  "}
 .ufp.failed .ufp-logo path{fill:#ff453a}
 .ufp.linked .ufp-act.act{animation:ulact .3s ease-out}
 @keyframes ulact{0%{background:#e5f4ff;box-shadow:0 0 8px #e5f4ff}100%{}}
+.ufp-logo.ufp-img{max-width:calc(var(--k)*var(--p)*1.1px);object-fit:contain;filter:brightness(.3) saturate(.4)}
+.ufp.ready .ufp-logo.ufp-img{filter:brightness(.85) drop-shadow(0 0 1.5px rgba(255,255,255,.25))}
+.ufp.offline .ufp-logo.ufp-img,.ufp.idle .ufp-logo.ufp-img{filter:brightness(.3) saturate(.4)}
+.logo-pick{display:flex;align-items:center;gap:8px;flex:none}
+.logo-prev{--k:.55;--p:130;width:92px;height:56px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#1a1a1d,#0e0e10);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 0 .5px rgba(0,0,0,.4);grid-template-columns:none}
+.logo-prev .ufp-logo{height:40px}
 .ufp.boot .ufp-logo{animation:ulboot 1.5s linear}
 .ufp.boot .ufp-lcd{animation:ullcd 1.5s ease-out}
 .ufp.boot .ufp-mesh{animation:ulmesh 1.5s ease-out}
@@ -398,7 +404,7 @@ details[open] summary:before{content:"\25BE  "}
 .ufp.linked .ufp-tag{color:#8fd3ff}
 .ufp.stale .ufp-tag{color:#ffb340}.ufp.failed .ufp-tag{color:#ff6961}
 /* small faceplates when the whole case is squeezed into the window */
-.ulrack.tiny .ufp-tag,.ulrack.tiny .ufp-screw,.ulrack.tiny .ufp-tri,.ulrack.tiny .ufp-lcd .ip,.ulrack.tiny .ufp-lcd .cap,.ulrack.tiny .ufp-jack{display:none}
+.ulrack.tiny .ufp-tag,.ulrack.tiny .ufp-screw,.ulrack.tiny .ufp-tri,.ulrack.tiny .ufp-lcd .ip,.ulrack.tiny .ufp-lcd .cap,.ulrack.tiny .ufp-jack,.ulrack.tiny .ufp-io{display:none}
 .ulrack.tiny .ufp-tools{top:3px;right:calc(var(--k)*46px + 3px)}.ulrack.tiny .ufp-tools button{padding:2px 6px;font-size:10px}
 .ulrack.tiny .ufp-lcd{padding:2px 6px}
 .ul-hist{margin-top:14px}
@@ -545,6 +551,12 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
   <div class="group-title">Appearance</div>
   <div class="card">
    <div class="row"><span class="lbl">Theme<span class="sub">System follows your Mac / Windows setting.</span></span><div class="seg" id="themeSeg" style="margin:0"><button data-t="system">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+  </div>
+
+  <div class="group-title">Uplink</div>
+  <div class="card">
+   <div class="row"><span class="lbl">Faceplate logo<span class="sub" id="pLogoSub">The disguise logo on every server in Uplink. Use your own image - a PNG with a transparent background works best. A plain black or white background is removed for you.</span></span>
+    <div class="logo-pick"><div class="logo-prev ufp linked" id="pLogoPrev"></div><button class="btn" id="pLogoPick">Choose Image&hellip;</button><button class="btn" id="pLogoReset">Use Default</button></div></div>
   </div>
 
   <div class="group-title">Me</div>
@@ -1461,6 +1473,54 @@ var UL = {
 };
 var D3LOGO = '<svg class="ufp-logo" viewBox="0 0 44 69"><path d="M0 0L7 5.49V63.51L0 69Z"/><path d="M13 10.19L20 15.68V53.32L13 58.81Z"/><path d="M26 20.39L44 34.5L26 48.61Z"/></svg>';
 var D3TRI = '<svg class="ufp-tri" viewBox="0 0 64 64"><path d="M6 33 L55 6 L50 58 Z M6 33 L36 34 L55 6 M36 34 L50 58"/></svg>';
+function logoHtml() {
+  var lg = prefs() && prefs().logo;
+  return lg && /^data:image\//.test(lg) ? '<img class="ufp-logo ufp-img" alt="" draggable="false" src="' + esc(lg) + '">' : D3LOGO;
+}
+// shrink a picked image, trim its empty edges and drop a plain black/white background
+function prepLogo(url) {
+  return new Promise(function (ok, bad) {
+    var im = new Image();
+    im.onload = function () {
+      var w = im.naturalWidth || 300, h = im.naturalHeight || 300;
+      if (/^data:image\/svg/.test(url) && url.length < 300000) return ok(url);   // vector stays sharp as-is
+      var sc = Math.min(1, 600 / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+      var px = x.getImageData(0, 0, c.width, c.height), d = px.data, W = c.width, H = c.height;
+      var at = function (i, j) { var k = (j * W + i) * 4; return [d[k], d[k + 1], d[k + 2], d[k + 3]]; };
+      var cs = [at(0, 0), at(W - 1, 0), at(0, H - 1), at(W - 1, H - 1)], bg = cs[0];
+      var same = cs.every(function (q) { return Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) < 30 && Math.abs(q[3] - bg[3]) < 20; });
+      var solid = same && bg[3] > 240 && (bg[0] + bg[1] + bg[2] < 60 || bg[0] + bg[1] + bg[2] > 705);
+      var x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (var j = 0; j < H; j++) for (var i = 0; i < W; i++) {
+        var k = (j * W + i) * 4;
+        if (solid) { var dist = Math.max(Math.abs(d[k] - bg[0]), Math.abs(d[k + 1] - bg[1]), Math.abs(d[k + 2] - bg[2])); d[k + 3] = Math.min(255, Math.round(dist * 2.2)); if (bg[0] < 128) { var f = 255 / Math.max(1, dist); d[k] = Math.min(255, (d[k] - bg[0]) * f); d[k + 1] = Math.min(255, (d[k + 1] - bg[1]) * f); d[k + 2] = Math.min(255, (d[k + 2] - bg[2]) * f); } }
+        if (d[k + 3] > 12) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+      }
+      if (x1 < 0) return bad('That image looks empty.');
+      x.putImageData(px, 0, 0);
+      var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+      o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+      ok(o.toDataURL('image/png'));
+    };
+    im.onerror = function () { bad('That file isn\'t an image this app can show.'); };
+    im.src = url;
+  });
+}
+function renderLogoPref() {
+  var lg = prefs() && prefs().logo;
+  $('pLogoPrev').innerHTML = logoHtml(); $('pLogoReset').disabled = !lg;
+}
+$('pLogoPick').onclick = function () {
+  call('pickImage', {}).then(function (r) {
+    if (r.cancelled) return; if (r.error || !r.dataUrl) return toast(r.error || 'Could not open that image', true);
+    prepLogo(r.dataUrl).then(function (u) {
+      editPrefs().logo = u; savePrefs(); renderLogoPref(); if (S.tab === 'uplink') renderUplink(); toast('Logo updated');
+    }, function (e) { toast(e, true); });
+  });
+};
+$('pLogoReset').onclick = function () { delete editPrefs().logo; savePrefs(); renderLogoPref(); toast('Back to the disguise logo'); };
 function ulFace(s, cols) {
   var lk = lookOf(s.dev), plus = lk === 'gx3p', model = lk ? LOOKS[lk].replace('disguise ', '') : 'server';
   var mdl = plus ? 'DISGUISE<small>GX 3+</small>' : esc(model).replace(/\+$/, '<sup>+</sup>');
@@ -1472,7 +1532,7 @@ function ulFace(s, cols) {
     '<div class="ufp-lcdbox"><i class="ps" style="left:4%;top:9%"></i><i class="ps" style="right:4%;top:9%"></i><i class="ps" style="left:4%;bottom:9%"></i><i class="ps" style="right:4%;bottom:9%"></i>' +
     '<div class="ufp-lcd">' + D3TRI + '<div class="ufp-txt"><div class="nm"></div><div class="ip"></div><div class="fr"></div><div class="cap"><i></i></div></div><i class="ufp-act"></i></div></div>' +
     '<div class="ufp-badge"><div class="ufp-io"><i class="ufp-jack"></i><div class="ufp-usb"><i class="ufp-dot ufp-act"></i><u></u><u></u><i class="ufp-dot ufp-act"></i></div></div>' +
-    '<span class="ufp-mdl">' + mdl + '</span>' + (lk ? D3LOGO : '') + '</div></div>' + ear;
+    '<span class="ufp-mdl">' + mdl + '</span>' + (lk ? logoHtml() : '') + '</div></div>' + ear;
   return f;
 }
 // size the faceplates so the whole case fits in the window (never wider than the page)
@@ -1636,6 +1696,7 @@ function hostExample() {
 }
 function renderPrefs() {
   var pr = prefs() || Logic.firstPrefs(cur() && cur().obj, S.settings);
+  renderLogoPref();
   $('pMe').value = pr.me || ''; $('pHost').value = pr.host || '';
   $('pAuto').checked = pr.autoMe !== false; $('pNames').checked = !!pr.useMyNames;
   var sel = $('pAdapter'); sel.innerHTML = '';
