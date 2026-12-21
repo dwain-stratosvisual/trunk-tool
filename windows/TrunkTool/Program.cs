@@ -356,6 +356,56 @@ namespace TrunkTool
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool GetDiskFreeSpaceEx(string dir, out ulong freeForUser, out ulong total, out ulong totalFree);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateSymbolicLink(string link, string target, int flags);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool RemoveDirectory(string path);
+        [DllImport("iphlpapi.dll")] static extern int GetBestInterface(uint destAddr, out uint bestIfIndex);
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct CREDENTIAL { public int Flags; public int Type; public string TargetName; public string Comment; public System.Runtime.InteropServices.ComTypes.FILETIME LastWritten; public int CredentialBlobSize; public IntPtr CredentialBlob; public int Persist; public int AttributeCount; public IntPtr Attributes; public string TargetAlias; public string UserName; }
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CredWrite(ref CREDENTIAL c, int flags);
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CredRead(string target, int type, int flags, out IntPtr cred);
+        [DllImport("advapi32.dll")] static extern void CredFree(IntPtr p);
+        const string CredNote = "Trunk Tool Uplink";
+        static readonly Dictionary<string, uint> Constrained = new Dictionary<string, uint>();
+        static readonly Dictionary<string, string> CredDone = new Dictionary<string, string>();
+
+        // Windows spreads SMB over every network it shares with the server; pin it to the one the server is linked through.
+        // Re-done when that adapter changes (the trunk was rebuilt), because a constraint on a gone adapter makes SMB ignore them all.
+        static void EnsureConstraint(string ip)
+        {
+            IPAddress a; uint idx;
+            if (!IPAddress.TryParse(ip, out a) || GetBestInterface(BitConverter.ToUInt32(a.GetAddressBytes(), 0), out idx) != 0) return;
+            lock (Constrained) { uint was; if (Constrained.TryGetValue(ip, out was) && was == idx) return; Constrained[ip] = idx; }
+            var cmd = "$ErrorActionPreference='SilentlyContinue'; Get-SmbMultichannelConstraint -ServerName '" + ip + "' | Remove-SmbMultichannelConstraint -Confirm:$false; " +
+                      "New-SmbMultichannelConstraint -ServerName '" + ip + "' -InterfaceIndex " + idx + " -Force | Out-Null; Update-SmbMultichannelConnection -ServerName '" + ip + "'";
+            try
+            {
+                var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + cmd + "\"") { CreateNoWindow = true, UseShellExecute = false };
+                using (var pr = Process.Start(psi)) if (!pr.WaitForExit(30000)) { try { pr.Kill(); } catch { } lock (Constrained) Constrained.Remove(ip); }
+                Program.Log("uplink: " + ip + " kept on interface " + idx);
+            }
+            catch (Exception ex) { lock (Constrained) Constrained.Remove(ip); Program.Log("uplink constraint " + ip + ": " + ex.Message); }
+        }
+
+        // Trunk Tool runs as admin, so its connection is invisible to Explorer; a saved login lets Explorer and other apps connect on their own
+        // (an explicit guest login works where Windows blocks the anonymous guest fallback). Never replaces a login someone else saved.
+        static void EnsureCred(string ip, string user, string pw)
+        {
+            var u = user.Length > 0 ? user : "guest";
+            lock (CredDone) { string was; if (CredDone.TryGetValue(ip, out was) && was == u) return; }
+            IntPtr cp;
+            if (CredRead(ip, 2, 0, out cp))
+            {
+                var c = (CREDENTIAL)Marshal.PtrToStructure(cp, typeof(CREDENTIAL)); CredFree(cp);
+                if (c.Comment != CredNote || (c.UserName == u && pw.Length == 0)) { lock (CredDone) CredDone[ip] = u; return; }
+            }
+            var blob = Encoding.Unicode.GetBytes(pw ?? ""); var mem = Marshal.AllocCoTaskMem(Math.Max(1, blob.Length));
+            try
+            {
+                Marshal.Copy(blob, 0, mem, blob.Length);
+                var cred = new CREDENTIAL { Type = 2, TargetName = ip, UserName = u, Comment = CredNote, CredentialBlob = blob.Length > 0 ? mem : IntPtr.Zero, CredentialBlobSize = blob.Length, Persist = 2 };
+                if (CredWrite(ref cred, 0)) { lock (CredDone) CredDone[ip] = u; Program.Log("uplink: saved the " + u + " login for " + ip); }
+                else Program.Log("uplink: could not save the login for " + ip + " (" + Marshal.GetLastWin32Error() + ")");
+            }
+            finally { Marshal.FreeCoTaskMem(mem); }
+        }
 
         public static string SafeKey(string k)
         {
@@ -518,6 +568,19 @@ namespace TrunkTool
             var done = await Task.WhenAll(list.Select(m => Task.Run(() => { try { return new KeyValuePair<string, object>(SafeKey(Str(m, "key")), One(m, op)); } catch (Exception ex) { return new KeyValuePair<string, object>(SafeKey(Str(m, "key")), R("failed", null, ex.Message)); } })));
             var res = new Dictionary<string, object>();
             foreach (var kv in done) res[kv.Key] = kv.Value;
+            var lockNet = !Equals(d != null && d.ContainsKey("lockNet") ? d["lockNet"] : null, false);
+            var saveCred = !Equals(d != null && d.ContainsKey("saveCred") ? d["saveCred"] : null, false);
+            if (op != "unlink" && (lockNet || saveCred))
+            {
+                var linkedNow = list.Where(m => { object r; return res.TryGetValue(SafeKey(Str(m, "key")), out r) && r is Dictionary<string, object> rd && Str(rd, "state") == "linked"; }).ToList();
+                if (linkedNow.Count > 0)
+                    await Task.Run(() => Parallel.ForEach(linkedNow, m =>
+                    {
+                        var ip = Str(m, "ip"); var user = Str(m, "user"); var share = Str(m, "share"); if (share.Length == 0) share = "d3 Projects";
+                        try { if (lockNet) EnsureConstraint(ip); } catch (Exception ex) { Program.Log("uplink lock " + ip + ": " + ex.Message); }
+                        try { if (saveCred) EnsureCred(ip, user, GetPassword(user + "@" + ip + "/" + share) ?? ""); } catch (Exception ex) { Program.Log("uplink cred " + ip + ": " + ex.Message); }
+                    }));
+            }
             foreach (var m in list)
             {
                 var k = SafeKey(Str(m, "key"));

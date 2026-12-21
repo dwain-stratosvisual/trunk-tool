@@ -70,6 +70,16 @@ function Find-Adapter($mac) {
  for ($i = 0; $i -lt 20; $i++) { $n = Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.MacAddress -eq $mac } | Select-Object -First 1; if ($n) { return $n }; Start-Sleep 1 }
  $null
 }
+# Jumbo: MTU for a network = the switch's largest frame minus the Ethernet header (14) and the VLAN tag (4); a Hyper-V adapter tops out at 9000
+function Get-NetMtu($s, $net) {
+ $pf = $s.perf
+ if (-not $pf -or -not $pf.jumbo) { return 1500 }
+ $labels = @($pf.nets | ForEach-Object { "$_".Trim().ToLower() })
+ if ("$($net.label)".Trim().ToLower() -notin $labels) { return 1500 }
+ $frame = [int]$pf.frame; if ($frame -lt 1518 -or $frame -gt 16128) { $frame = 9014 }
+ [Math]::Max(1500, [Math]::Min(9000, $frame - 14 - $(if ([int]$net.vlan -gt 0) { 4 } else { 0 })))
+}
+function Test-Fast($s) { -not ($s.perf -and $s.perf.fast -eq $false) }
 function Get-HvName($net) { if ([int]$net.vlan -eq 0) { $SwitchName } else { "VLAN_$($net.vlan)" } }
 function Get-HostAdapter($hv) {
  $va = Get-VMNetworkAdapter -ManagementOS -Name $hv -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -145,20 +155,36 @@ function Invoke-Trunk($s) {
 
  # Adapter settings VLAN trunks need
  Progress 35 "Tuning $($nic.Name) for VLANs"
- if ((Get-VMSwitch -Name $SwitchName).SoftwareRscEnabled) { Set-VMSwitch -Name $SwitchName -EnableSoftwareRsc $false }
- if ((Get-NetAdapterRsc -Name $nic.Name -ErrorAction SilentlyContinue).IPv4Enabled) { Disable-NetAdapterRsc -Name $nic.Name }
- if ((Get-NetAdapterLso -Name $nic.Name -ErrorAction SilentlyContinue).IPv4Enabled) { Disable-NetAdapterLso -Name $nic.Name }
+ $fast = Test-Fast $s; $restart = $false
+ if ($fast) {   # fast file copies: offloads on and the biggest buffers, so one CPU core handles more of the trunk
+  if (-not (Get-VMSwitch -Name $SwitchName).SoftwareRscEnabled) { try { Set-VMSwitch -Name $SwitchName -EnableSoftwareRsc $true -ErrorAction Stop; Log "  Software RSC on" } catch { } }
+  if (-not (Get-NetAdapterRsc -Name $nic.Name -ErrorAction SilentlyContinue).IPv4Enabled) { Enable-NetAdapterRsc -Name $nic.Name -NoRestart -ErrorAction SilentlyContinue; $restart = $true }
+  if (-not (Get-NetAdapterLso -Name $nic.Name -ErrorAction SilentlyContinue).IPv4Enabled) { Enable-NetAdapterLso -Name $nic.Name -NoRestart -ErrorAction SilentlyContinue; $restart = $true }
+  foreach ($k in "*ReceiveBuffers", "*TransmitBuffers") {
+   $b = Get-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword $k -ErrorAction SilentlyContinue
+   if ($b -and $b.NumericParameterMaxValue -and "$($b.RegistryValue)" -ne "$($b.NumericParameterMaxValue)") {
+    try { Set-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword $k -RegistryValue $b.NumericParameterMaxValue -NoRestart; $restart = $true; Log "  $($b.DisplayName) $($b.NumericParameterMaxValue)" } catch { }
+   }
+  }
+ } else {
+  if ((Get-VMSwitch -Name $SwitchName).SoftwareRscEnabled) { Set-VMSwitch -Name $SwitchName -EnableSoftwareRsc $false }
+  if ((Get-NetAdapterRsc -Name $nic.Name -ErrorAction SilentlyContinue).IPv4Enabled) { Disable-NetAdapterRsc -Name $nic.Name }
+  if ((Get-NetAdapterLso -Name $nic.Name -ErrorAction SilentlyContinue).IPv4Enabled) { Disable-NetAdapterLso -Name $nic.Name }
+ }
  $p = @(Get-NetAdapterAdvancedProperty -Name $nic.Name -ErrorAction SilentlyContinue)
  $tag = $p | Where-Object { $_.RegistryKeyword -eq "*PriorityVLANTag" }
  if ($tag -and "$($tag.RegistryValue)" -ne "3") { try { Set-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword "*PriorityVLANTag" -RegistryValue 3 } catch { Log "  Turn on 'Priority & VLAN' in Device Manager" } }
  $eee = $p | Where-Object { $_.DisplayName -match "Energy.Efficient|Green Ethernet" } | Select-Object -First 1
  if ($eee -and $eee.DisplayValue -notmatch "Disabled|Off") { try { Set-NetAdapterAdvancedProperty -Name $nic.Name -DisplayName $eee.DisplayName -DisplayValue "Disabled" } catch { } }
  $jp = $p | Where-Object { $_.RegistryKeyword -eq "*JumboPacket" }
- if ($jp -and ("$($jp.RegistryValue)" -as [int]) -lt 1522) {
+ $needFrame = 1522; if ($s.perf -and $s.perf.jumbo) { $needFrame = [Math]::Max(1522, [int]$s.perf.frame) }
+ if ($jp -and ("$($jp.RegistryValue)" -as [int]) -lt $needFrame) {
   $valid = @($jp.ValidRegistryValues | ForEach-Object { $_ -as [int] } | Where-Object { $_ })
-  $target = if (-not $valid -or $valid -contains 9014) { 9014 } else { ($valid | Measure-Object -Maximum).Maximum }
+  $target = if (-not $valid) { [Math]::Max(9014, $needFrame) } elseif ($needFrame -le 9014 -and $valid -contains 9014) { 9014 } else { ($valid | Measure-Object -Maximum).Maximum }
   try { Set-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword "*JumboPacket" -RegistryValue $target; Log "  Jumbo Packet $target (room for VLAN tags)" } catch { Log "  Set Jumbo Packet to its largest value in Device Manager" }
  }
+
+ if ($restart) { Log "  Restarting $($nic.Name) for the new settings"; Restart-NetAdapter -Name $nic.Name -ErrorAction SilentlyContinue; Start-Sleep 4 }
 
  # One Hyper-V adapter per network
  Progress 45 "Creating the network adapters"
@@ -177,6 +203,14 @@ function Invoke-Trunk($s) {
   $na = Get-HostAdapter (Get-HvName $net)
   if (-not $na) { Log "  Could not find the Windows adapter for $($net.label)"; continue }
   Set-StaticIp $na $net.ip $net.label
+  $mtu = Get-NetMtu $s $net
+  $vj = Get-NetAdapterAdvancedProperty -Name $na.Name -RegistryKeyword "*JumboPacket" -ErrorAction SilentlyContinue
+  $want = if ($mtu -gt 1500) { 9014 } else { 1514 }
+  if ($vj -and ("$($vj.RegistryValue)" -as [int]) -ne $want) { try { Set-NetAdapterAdvancedProperty -Name $na.Name -RegistryKeyword "*JumboPacket" -RegistryValue $want; Start-Sleep 2 } catch { } }
+  $ipi = Get-NetIPInterface -InterfaceIndex $na.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue
+  if ($ipi -and $ipi.NlMtu -ne $mtu) { try { Set-NetIPInterface -InterfaceIndex $na.ifIndex -AddressFamily IPv4 -NlMtuBytes $mtu -ErrorAction Stop } catch { Log "  Could not set MTU $mtu on $($net.label)" } }
+  if ($mtu -gt 1500) { Log "  $($net.label) jumbo - MTU $mtu" }
+  if ($fast) { try { Set-VMNetworkAdapter -ManagementOS -Name (Get-HvName $net) -VrssEnabled $true -ErrorAction Stop } catch { } }
   Set-NetConnectionProfile -InterfaceIndex $na.ifIndex -NetworkCategory Private -ErrorAction SilentlyContinue
   $items += [pscustomobject]@{ Adapter = $na; Want = "$($net.name)".Trim(); Temp = $null }
  }
@@ -283,7 +317,7 @@ try {
   "SavePrefs" { $s = Load-Settings; Set-Prop $s "prefs" $Payload.prefs; Save-Settings $s; Done @{ ok = $true; text = "" } }
   "Status"   { $s = Load-Settings; if (-not $s.adapter -and $Payload) { $s = $Payload }; Done @{ text = (Get-Status $s) } }
   "Trunk"    { $s = Load-Settings
-               if ($Payload -and $Payload.adapter) { foreach ($k in "show", "person", "networks", "adapter", "adapterPort") { Set-Prop $s $k $Payload.$k } }
+               if ($Payload -and $Payload.adapter) { foreach ($k in "show", "person", "networks", "adapter", "adapterPort", "perf") { Set-Prop $s $k $Payload.$k } }
                if (-not $s.adapter -or -not $s.networks) { Fail "No trunk settings yet - open Trunk Tool first." }
                $err = Invoke-Trunk $s
                if (-not $err) { Set-Prop $s "mode" "Trunk" }

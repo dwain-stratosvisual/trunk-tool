@@ -231,10 +231,22 @@ function saveSettings(s) { mkdirs(DATA_DIR); writeText(SETTINGS, JSON.stringify(
 
 // ---------- trunk / normal / status ----------
 function clean(t) { return String(t).replace(/["$`\\]/g, ''); }
+// Jumbo: MTU = the switch's largest frame minus the Ethernet header (14) and the VLAN tag (4); Mac adapters top out at 9000
+function netMtu(s, n) {
+  var pf = s.perf; if (!pf || !pf.jumbo) return 1500;
+  var want = (pf.nets || []).map(function (l) { return String(l).trim().toLowerCase(); });
+  if (want.indexOf(String(n.label || '').trim().toLowerCase()) < 0) return 1500;
+  var f = +pf.frame; if (!(f >= 1518 && f <= 16128)) f = 9014;
+  return Math.max(1500, Math.min(9000, f - 14 - (+n.vlan > 0 ? 4 : 0)));
+}
 function trunk(s) {
   var tagged = s.networks.filter(function (n) { return +n.vlan > 0; });
   var tags = tagged.map(function (n) { return +n.vlan; });
   var L = ['echo "@@P 6 Removing old VLANs"', 'remove_tags ' + q((s.lastTags || []).concat(tags).join(' '))], k = 0;
+  var jumbo = s.networks.some(function (n) { return netMtu(s, n) > 1500; });
+  if (jumbo || s.jumboSet) {   // the parent carries the biggest tagged frame, so it gets the largest MTU it allows
+    L.push('echo "@@P 10 ' + (jumbo ? 'Jumbo frames' : 'Standard frames') + '"', 'networksetup -setMTU ' + q(s.adapter) + ' ' + (jumbo ? 9000 : 1500) + ' >/dev/null 2>&1 || echo "This adapter does not take MTU ' + (jumbo ? 9000 : 1500) + '"');
+  }
   tagged.forEach(function (n) {
     var name = (n.name && n.name !== '-') ? n.name : (n.label || 'VLAN ' + n.vlan);
     k++; L.push('echo "@@P ' + Math.round(15 + 70 * k / tagged.length) + ' VLAN ' + n.vlan + ' ' + clean(n.label || name) + ' - ' + (n.ip || 'no IP') + '"');
@@ -244,6 +256,8 @@ function trunk(s) {
     L.push('[ -z "$svc" ] && { networksetup -createnetworkservice ' + q(name) + ' "$d"; svc=' + q(name) + '; }');
     L.push('[ "$svc" != ' + q(name) + ' ] && networksetup -renamenetworkservice "$svc" ' + q(name) + ' && svc=' + q(name));
     L.push(n.ip ? 'networksetup -setmanual "$svc" ' + q(n.ip) + ' 255.255.255.0' : 'networksetup -setv4off "$svc"');
+    var m = netMtu(s, n);
+    if (m > 1500 || s.jumboSet) L.push('networksetup -setMTU "$d" ' + m + ' >/dev/null 2>&1 || ifconfig "$d" mtu ' + m + ' 2>/dev/null' + (m > 1500 ? '; echo "  ' + clean(n.label || name) + ' jumbo - MTU ' + m + '"' : ''));
   });
   var u = s.networks.filter(function (n) { return +n.vlan === 0; })[0];
   L.push('echo "@@P 90 Untagged network"', 'base=$(svc_for_dev ' + q(s.adapter) + ')');
@@ -253,7 +267,7 @@ function trunk(s) {
     L.push(u.ip ? '[ -n "$base" ] && networksetup -setmanual "$base" ' + q(u.ip) + ' 255.255.255.0' : '[ -n "$base" ] && networksetup -setv4off "$base"');
   } else L.push('[ -n "$base" ] && networksetup -setv4off "$base"');
   L.push('echo "@@P 96 Waiting for the network"', 'sleep 2', 'echo "@@P 100 Trunk is on"', 'echo "Trunk is on."');
-  var r = startAdminJob(L.join('\n'), function (ok) { if (ok) { s.lastTags = tags; s.mode = 'Trunk'; } saveSettings(s); return s; });
+  var r = startAdminJob(L.join('\n'), function (ok) { if (ok) { s.lastTags = tags; s.mode = 'Trunk'; s.jumboSet = jumbo; } saveSettings(s); return s; });
   if (!r.job) { saveSettings(s); r.settings = s; }
   return r;
 }
@@ -263,9 +277,10 @@ function normal(s) {
   var r = startAdminJob(['echo "@@P 15 Removing the VLANs"', 'remove_tags ' + q(tags.join(' ')),
     'echo "@@P 65 Restoring the adapter name"', 'base=$(svc_for_dev ' + q(s.adapter) + ')',
     '[ -n "$base" ] && [ -n ' + q(port) + ' ] && [ "$base" != ' + q(port) + ' ] && networksetup -renamenetworkservice "$base" ' + q(port) + ' && base=' + q(port),
+    s.jumboSet ? 'networksetup -setMTU ' + q(s.adapter) + ' 1500 >/dev/null 2>&1' : 'true',
     'echo "@@P 85 Switching to DHCP"',
     '[ -n "$base" ] && networksetup -setdhcp "$base" && echo "$base is a normal adapter again (DHCP)."',
-    'echo "@@P 100 Back to a normal adapter"', 'true'].join('\n'), function (ok) { if (ok) s.mode = 'Normal'; saveSettings(s); return s; });
+    'echo "@@P 100 Back to a normal adapter"', 'true'].join('\n'), function (ok) { if (ok) { s.mode = 'Normal'; s.jumboSet = false; } saveSettings(s); return s; });
   if (!r.job) { saveSettings(s); r.settings = s; }
   return r;
 }
@@ -287,7 +302,7 @@ function status(s) {
 function fromPayload(d) {
   var s = loadSettings();
   if (d.adapter) { s.adapter = d.adapter; s.adapterPort = d.adapterPort; var a = adapters().filter(function (x) { return x.dev === d.adapter; })[0]; if (a) s.adapterPortName = a.portName; }
-  if (d.show) { s.show = d.show; s.person = d.person; s.networks = d.networks; }
+  if (d.show) { s.show = d.show; s.person = d.person; s.networks = d.networks; s.perf = d.perf || null; }
   return s;
 }
 function handle(msg) {

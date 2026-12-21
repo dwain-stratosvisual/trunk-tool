@@ -66,6 +66,8 @@ jobs:
           $V = "${{ github.event.inputs.version || github.ref_name }}" -replace '^v', ''
           "V=$V" >> $env:GITHUB_ENV
           python build.py $V
+          $errs = $null; [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\windows\engine.ps1", [ref]$null, [ref]$errs)
+          if ($errs) { $errs | ForEach-Object { Write-Host "::error title=engine.ps1::$($_.Extent.StartLineNumber): $($_.Message)" }; throw "engine.ps1 has syntax errors" }
           windows\Build_Windows_App.ps1 -Version $V -Out "out\Trunk Tool"
           Compress-Archive "out\Trunk Tool" "out\TrunkTool-Windows-$V.zip"
           choco install innosetup -y --no-progress | Out-Null

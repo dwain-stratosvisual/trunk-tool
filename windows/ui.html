@@ -289,6 +289,9 @@ details[open] summary:before{content:"\25BE  "}
 .look-d3.u1 .d3-lcd{padding:1px 6px}
 .look-d3.u1 .fl-ms{display:none}
 /* uplink */
+.pf-nets{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pf-nets button{border:none;border-radius:7px;padding:5px 11px;background:var(--field);color:var(--dim);font:inherit;font-size:12.5px;cursor:default}
+.pf-nets button.on{background:var(--accent,#0a84ff);color:#fff}
 .dn-ico{background:linear-gradient(135deg,#ff453a,#d70015)!important;color:#fff!important}
 .dn-now{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim);text-align:right;-webkit-user-select:text;user-select:text}
 .dn-warn{display:none;margin:10px 0 0;padding:9px 14px;border-radius:10px;background:rgba(255,159,10,.14);color:#c77c02;font-size:12.5px}
@@ -510,6 +513,15 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
   <div class="addrow" id="addNet"><span style="font-size:18px;line-height:1">+</span> Add Network</div>
  </div>
  <div class="hint">VLAN 0 = untagged. Mask 255.255.255.0 &middot; no router, so internet stays on Wi-Fi. Leave an IP empty for no IP.</div>
+
+ <div class="group-title">Performance</div>
+ <div class="card" id="perfCard">
+  <div class="row"><span class="lbl">Jumbo frames<span class="sub">Bigger packets for big file copies - several times faster over the trunk. Only turn on when the switch and every device on these networks are set to jumbo too.</span></span><label class="switch"><input type="checkbox" id="pfJumbo"><span></span></label></div>
+  <div class="row pf-j"><span class="lbl">Switch frame size<span class="sub" id="pfFrameSub"></span></span><input class="field short" id="pfFrame" placeholder="9014"></div>
+  <div class="row pf-j"><span class="lbl">Jumbo on<span class="sub">The networks that carry the big copies, e.g. Content.</span></span><div class="pf-nets" id="pfNets"></div></div>
+  <div class="row" id="pfFastRow"><span class="lbl">Fast file copies<span class="sub">This computer: offloads on and the biggest buffers on the trunk adapter, so one CPU core keeps up. Off = the old cautious settings.</span></span><label class="switch"><input type="checkbox" id="pfFast"><span></span></label></div>
+ </div>
+ <div class="hint" id="pfHint"></div>
  </div>
 
  <div id="uplinkTab" style="display:none">
@@ -597,6 +609,8 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
   <div class="card">
    <div class="row"><span class="lbl">Faceplate logo<span class="sub" id="pLogoSub">The disguise logo on every server in Uplink. Use your own image - a PNG with a transparent background works best. A plain black or white background is removed for you.</span></span>
     <div class="logo-pick"><div class="logo-prev ufp linked" id="pLogoPrev"></div><button class="btn" id="pLogoPick">Choose Image&hellip;</button><button class="btn" id="pLogoReset">Use Default</button></div></div>
+   <div class="row win-only"><span class="lbl">Keep file copies on the Link via network<span class="sub">Windows spreads copies over every network a server shares with you (d3Net, sACN, Content...). This keeps each server on its Link via network.</span></span><label class="switch"><input type="checkbox" id="pUlLock"><span></span></label></div>
+   <div class="row win-only"><span class="lbl">Let Explorer and other apps open linked servers<span class="sub">Saves the server login in Credential Manager so Explorer, FreeFileSync and others don't hit "guest access blocked".</span></span><label class="switch"><input type="checkbox" id="pUlCred"><span></span></label></div>
    <div id="pLogoFx"></div>
    <div class="row"><span class="lbl">Ripple pattern<span class="sub">How the pulse travels across the rack.</span></span>
     <div class="logo-size"><div class="seg" id="pLogoPat"><button data-p="sync">Together</button><button data-p="down">Top to bottom</button><button data-p="seq">One by one</button></div></div></div>
@@ -897,7 +911,7 @@ function renderHero() {
   $('hero').classList.toggle('on', on);
   $('heroTitle').textContent = on ? 'VLAN Trunk is On' : 'VLAN Trunk is Off';
   $('heroSub').textContent = on ? ((S.settings.show || '') + ' \u00b7 ' + (S.settings.person || '') + ' \u00b7 ' + (a ? a.port : (S.settings.adapterPort || S.settings.adapter || ''))) : 'The adapter works as a normal network adapter (internet).';
-  var changed = on && S.applied && S.settings.show === cur().obj.show && JSON.stringify(S.rows) !== S.applied;
+  var changed = on && S.applied && S.settings.show === cur().obj.show && (JSON.stringify(S.rows) !== S.applied || perfKey(perfPayload()) !== S.appliedPerf);
   $('applyBtn').style.display = changed ? '' : 'none';
 }
 function renderPeople() {
@@ -944,7 +958,7 @@ function validate(inp) {
   if (k === 'name') bad = v === '';
   inp.className = (k === 'ip' ? 'ip' : '') + (bad ? ' bad' : '');
 }
-function render() { renderShows(); $('showName').value = cur().obj.show; $('notes').textContent = [cur().obj['switch']].concat(cur().obj.notes || []).filter(Boolean).join('  \u00b7  '); renderPeople(); renderNets(); renderHero(); renderRack(); renderUplink(); $('saveBtn').disabled = !cur().dirty; $('revertBtn').disabled = !cur().dirty || !cur().file; }
+function render() { renderPerf(); renderShows(); $('showName').value = cur().obj.show; $('notes').textContent = [cur().obj['switch']].concat(cur().obj.notes || []).filter(Boolean).join('  \u00b7  '); renderPeople(); renderNets(); renderHero(); renderRack(); renderUplink(); $('saveBtn').disabled = !cur().dirty; $('revertBtn').disabled = !cur().dirty || !cur().file; }
 
 function cleanRows() { return S.rows.map(function (r) { return { label: String(r.label || '').trim(), vlan: String(r.vlan).trim() === '' ? '' : +r.vlan, name: String(r.name || '').trim(), ip: String(r.ip || '').trim() }; }); }
 function setRows(rows) { S.rows = rows; S.base = JSON.stringify(cleanRows()); }
@@ -982,8 +996,36 @@ function act(action, data, msg) {
 }
 function payload() {
   var a = S.adapters.filter(function (x) { return x.dev === $('adapter').value; })[0];
-  return { show: cur().obj.show, person: S.person, networks: cleanRows(), adapter: a ? a.dev : '', adapterPort: a ? a.port : '' };
+  return { show: cur().obj.show, person: S.person, networks: cleanRows(), adapter: a ? a.dev : '', adapterPort: a ? a.port : '', perf: perfPayload() };
 }
+// ---- performance: jumbo frames (saved in the show) and fast file copies (this computer) ----
+function perfOf(show) { var pf = (show && show.perf) || {}; return { jumbo: !!pf.jumbo, frame: +pf.frame >= 1518 && +pf.frame <= 16128 ? +pf.frame : 9014, nets: Array.isArray(pf.nets) ? pf.nets.slice() : null }; }
+function perfNets(show) {
+  var pf = perfOf(show), labels = (show.networks || []).map(function (n) { return String(n.label || '').trim(); }).filter(Boolean);
+  if (pf.nets) return pf.nets.filter(function (l) { return labels.some(function (x) { return x.toLowerCase() === String(l).toLowerCase(); }); });
+  return labels.filter(function (l) { return /content|media/i.test(l); });
+}
+function perfKey(p) { p = p || {}; return JSON.stringify({ j: !!p.jumbo, f: p.jumbo ? +p.frame || 9014 : 0, n: p.jumbo ? (p.nets || []).map(function (l) { return String(l).toLowerCase(); }).sort() : [], fast: p.fast !== false }); }
+function perfPayload() { var sh = cur() && cur().obj, pf = perfOf(sh); return { jumbo: pf.jumbo, frame: pf.frame, nets: pf.jumbo ? perfNets(sh) : [], fast: !(prefs() && prefs().fastCopy === false) }; }
+function perfEdit(ch) { var sh = cur(); sh.obj.perf = Object.assign(perfOf(sh.obj), { nets: perfNets(sh.obj) }, ch); sh.touched = true; markDirty(); renderPerf(); renderHero(); }
+function renderPerf() {
+  var sh = cur() && cur().obj; if (!sh) return;
+  var pf = perfOf(sh), nets = perfNets(sh), labels = (sh.networks || []).map(function (n) { return String(n.label || '').trim(); }).filter(Boolean);
+  $('pfJumbo').checked = pf.jumbo;
+  Array.prototype.forEach.call(document.querySelectorAll('#perfCard .pf-j'), function (r) { r.style.display = pf.jumbo ? '' : 'none'; });
+  if (document.activeElement !== $('pfFrame')) $('pfFrame').value = pf.frame;
+  $('pfFrameSub').textContent = 'The largest frame your switch passes (Netgear AV Line: 9014). MTU ' + Math.min(9000, pf.frame - 18) + ' on tagged networks - 4 bytes left for the VLAN tag.';
+  $('pfNets').innerHTML = labels.map(function (l) { return '<button data-l="' + esc(l) + '"' + (nets.some(function (x) { return x.toLowerCase() === l.toLowerCase(); }) ? ' class="on"' : '') + '>' + esc(l) + '</button>'; }).join('') || '<span style="color:var(--dim)">Add networks first</span>';
+  Array.prototype.forEach.call(document.querySelectorAll('#pfNets button'), function (b) {
+    b.onclick = function () { var l = b.getAttribute('data-l'), cur2 = perfNets(sh), has = cur2.some(function (x) { return x.toLowerCase() === l.toLowerCase(); }); perfEdit({ nets: has ? cur2.filter(function (x) { return x.toLowerCase() !== l.toLowerCase(); }) : cur2.concat([l]) }); };
+  });
+  $('pfFastRow').style.display = S.platform === 'windows' ? '' : 'none';
+  $('pfFast').checked = !(prefs() && prefs().fastCopy === false);
+  $('pfHint').innerHTML = pf.jumbo ? 'Jumbo is saved in the show, so everyone using it gets it. Set the servers\' NICs (e.g. Jumbo Packet 9014) and the switch to the same size.' + (isOn() ? ' Press <b>Apply Changes</b> to use it.' : '') : '';
+}
+$('pfJumbo').onchange = function () { perfEdit({ jumbo: this.checked }); };
+$('pfFrame').onchange = function () { var v = +this.value; if (!(v >= 1518 && v <= 16128)) { toast('Frame size is between 1518 and 16128 (usually 9014 or 9216)', true); this.value = perfOf(cur().obj).frame; return; } perfEdit({ frame: v }); };
+$('pfFast').onchange = function () { editPrefs().fastCopy = this.checked; savePrefs(); renderHero(); };
 function turnOn() {
   var rows = cleanRows(), e = Logic.check(rows);
   if (e) { toast(e, true); renderHero(); return; }
@@ -991,7 +1033,7 @@ function turnOn() {
   Prog.start(isOn() ? 'Applying changes' : 'Turning the trunk on', S.platform === 'mac' ? 'Waiting for your password' : 'Starting');
   act('trunk', p, '\u2014 Turning the trunk on: ' + p.show + ' on ' + p.adapterPort).then(function (r) {
     Prog.finish(r.ok, r.ok ? 'Trunk is on' : (r.error || 'Could not turn the trunk on')).then(function () {
-      if (r.ok) { S.applied = JSON.stringify(S.rows); toast('Trunk is on'); } else { toast(r.error || 'Could not turn the trunk on - see Activity', true); $('act').open = true; }
+      if (r.ok) { S.applied = JSON.stringify(S.rows); S.appliedPerf = perfKey(p.perf); toast('Trunk is on'); } else { toast(r.error || 'Could not turn the trunk on - see Activity', true); $('act').open = true; }
       renderShows(); renderHero(); refreshAdapters(true);
     });
   });
@@ -1601,7 +1643,8 @@ var UL = {
   run: function (op, list) {
     list = (list || UL.servers()).filter(function (s) { return s.ip; });
     if (!list.length) return Promise.resolve({ results: {} });
-    return call('link', { op: op, servers: UL.payload(list) }).then(function (r) {
+    var u = (prefs() && prefs().uplink) || {};
+    return call('link', { op: op, servers: UL.payload(list), lockNet: u.lockNet !== false, saveCred: u.saveCred !== false }).then(function (r) {
       if (r.root) UL.root = r.root;
       if (!r.job) return r;
       return new Promise(function (ok) {
@@ -1735,7 +1778,15 @@ function buildLogoFx() {
   $('pLogoPat').querySelectorAll('button').forEach(function (b) { b.onclick = function () { editPrefs().logoPattern = b.getAttribute('data-p'); savePrefs(); renderLogoPref(); }; });
   $('pLogoFxReset').onclick = function () { var pr = editPrefs(); LOGO_FX.forEach(function (f) { delete pr[f.k]; }); delete pr.logoPattern; savePrefs(); renderLogoPref(); toast('Logo look reset'); };
 }
+function renderUlPrefs() {
+  var u = (prefs() && prefs().uplink) || {};
+  $('pUlLock').checked = u.lockNet !== false; $('pUlCred').checked = u.saveCred !== false;
+  Array.prototype.forEach.call(document.querySelectorAll('.win-only'), function (r) { r.style.display = S.platform === 'windows' ? '' : 'none'; });
+}
+$('pUlLock').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { lockNet: this.checked }); savePrefs(); };
+$('pUlCred').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { saveCred: this.checked }); savePrefs(); };
 function renderLogoPref() {
+  renderUlPrefs();
   var lg = prefs() && prefs().logo;
   buildLogoFx(); applyLogoScale();
   var changed = logoPat() !== 'down';
@@ -2020,7 +2071,7 @@ call('state').then(function (r) {
   S.shows = (r.shows || []).map(function (x) { return { file: x.file, obj: x.obj, dirty: false }; });
   if (!S.shows.length) S.shows.push({ file: null, obj: Logic.blank('New show'), dirty: true });
   var i = 0; S.shows.forEach(function (x, j) { if (S.settings.show && x.obj.show === S.settings.show) i = j; });
-  if (isOn()) S.applied = JSON.stringify(S.settings.networks || []);
+  if (isOn()) { S.applied = JSON.stringify(S.settings.networks || []); S.appliedPerf = perfKey(S.settings.perf); }
   Theme.apply((r.settings && r.settings.prefs && r.settings.prefs.theme) || 'system'); applyLogoScale();
   S.version = r.version || ''; S.showsDir = r.showsDir || ''; S.platform = r.platform || '';
   renderAdapters(); selectShow(i);
