@@ -368,7 +368,7 @@ details[open] summary:before{content:"\25BE  "}
 .ufp-mdl sup{font-size:.6em;vertical-align:.55em;margin-left:1px}
 .ufp.plus .ufp-mdl{font:800 max(7px,calc(var(--k)*17px))/1.05 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.2px;color:#f2f2f7}
 .ufp.plus .ufp-mdl small{display:block;font-size:.82em;font-weight:500;color:#c7c7cc}
-.ufp-logo{flex:none;height:calc(var(--k)*var(--p)*.6px);width:auto;overflow:visible;transition:filter .6s;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.14))}
+.ufp-logo{flex:none;height:calc(var(--k)*var(--p)*.6px*var(--ls,1));width:auto;overflow:visible;transition:filter .6s;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.14))}
 .ufp-logo path{fill:#3c3c42;transition:fill .5s;shape-rendering:geometricPrecision}
 .ufp.ready .ufp-logo{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.25))}
 .ufp.ready .ufp-logo path{fill:#c7c7cc}
@@ -381,12 +381,13 @@ details[open] summary:before{content:"\25BE  "}
 .ufp.failed .ufp-logo path{fill:#ff453a}
 .ufp.linked .ufp-act.act{animation:ulact .3s ease-out}
 @keyframes ulact{0%{background:#e5f4ff;box-shadow:0 0 8px #e5f4ff}100%{}}
-.ufp-logo.ufp-img{max-width:calc(var(--k)*var(--p)*1.1px);object-fit:contain;filter:brightness(.3) saturate(.4)}
+.ufp-logo.ufp-img{max-width:calc(var(--k)*var(--p)*1.1px*var(--ls,1));object-fit:contain;filter:brightness(.3) saturate(.4)}
 .ufp.ready .ufp-logo.ufp-img{filter:brightness(.85) drop-shadow(0 0 1.5px rgba(255,255,255,.25))}
 .ufp.offline .ufp-logo.ufp-img,.ufp.idle .ufp-logo.ufp-img{filter:brightness(.3) saturate(.4)}
 .logo-pick{display:flex;align-items:center;gap:8px;flex:none}
 .logo-prev{--k:.55;--p:130;width:92px;height:56px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#1a1a1d,#0e0e10);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 0 .5px rgba(0,0,0,.4);grid-template-columns:none}
-.logo-prev .ufp-logo{height:40px}
+.logo-prev .ufp-logo{height:calc(30px*var(--ls,1));max-width:calc(60px*var(--ls,1))}
+.logo-size{display:flex;align-items:center;gap:10px;flex:none}.logo-size input{width:180px;accent-color:var(--accent,#0a84ff)}.logo-size output{min-width:42px;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
 .ufp.boot .ufp-logo{animation:ulboot 1.5s linear}
 .ufp.boot .ufp-lcd{animation:ullcd 1.5s ease-out}
 .ufp.boot .ufp-mesh{animation:ulmesh 1.5s ease-out}
@@ -557,6 +558,8 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
   <div class="card">
    <div class="row"><span class="lbl">Faceplate logo<span class="sub" id="pLogoSub">The disguise logo on every server in Uplink. Use your own image - a PNG with a transparent background works best. A plain black or white background is removed for you.</span></span>
     <div class="logo-pick"><div class="logo-prev ufp linked" id="pLogoPrev"></div><button class="btn" id="pLogoPick">Choose Image&hellip;</button><button class="btn" id="pLogoReset">Use Default</button></div></div>
+   <div class="row"><span class="lbl">Logo size<span class="sub">Makes the faceplate logo bigger or smaller.</span></span>
+    <div class="logo-size"><input type="range" id="pLogoSize" min="50" max="150" step="5" value="100"><output id="pLogoSizeV">100%</output><button class="btn" id="pLogoSizeReset">Reset</button></div></div>
   </div>
 
   <div class="group-title">Me</div>
@@ -1508,10 +1511,18 @@ function prepLogo(url) {
     im.src = url;
   });
 }
+function logoScale() { var v = +(prefs() && prefs().logoScale); return v >= 50 && v <= 150 ? v : 100; }
+function applyLogoScale() { document.documentElement.style.setProperty('--ls', (logoScale() / 100).toFixed(2)); }
 function renderLogoPref() {
   var lg = prefs() && prefs().logo;
+  applyLogoScale(); $('pLogoSize').value = logoScale(); $('pLogoSizeV').textContent = logoScale() + '%'; $('pLogoSizeReset').disabled = logoScale() === 100;
   $('pLogoPrev').innerHTML = logoHtml(); $('pLogoReset').disabled = !lg;
 }
+$('pLogoSize').oninput = function () {   // live while dragging, saved when let go
+  editPrefs().logoScale = +this.value; $('pLogoSizeV').textContent = this.value + '%'; applyLogoScale(); $('pLogoSizeReset').disabled = +this.value === 100;
+};
+$('pLogoSize').onchange = function () { savePrefs(); };
+$('pLogoSizeReset').onclick = function () { delete editPrefs().logoScale; savePrefs(); renderLogoPref(); };
 $('pLogoPick').onclick = function () {
   call('pickImage', {}).then(function (r) {
     if (r.cancelled) return; if (r.error || !r.dataUrl) return toast(r.error || 'Could not open that image', true);
@@ -1770,7 +1781,7 @@ call('state').then(function (r) {
   if (!S.shows.length) S.shows.push({ file: null, obj: Logic.blank('New show'), dirty: true });
   var i = 0; S.shows.forEach(function (x, j) { if (S.settings.show && x.obj.show === S.settings.show) i = j; });
   if (isOn()) S.applied = JSON.stringify(S.settings.networks || []);
-  Theme.apply((r.settings && r.settings.prefs && r.settings.prefs.theme) || 'system');
+  Theme.apply((r.settings && r.settings.prefs && r.settings.prefs.theme) || 'system'); applyLogoScale();
   S.version = r.version || ''; S.showsDir = r.showsDir || ''; S.platform = r.platform || '';
   renderAdapters(); selectShow(i);
   var mc = Mon.cfg(); $('monInterval').value = String(mc.interval); $('monWindow').value = String(mc.window);

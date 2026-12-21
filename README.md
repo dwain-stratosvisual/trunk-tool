@@ -52,7 +52,7 @@ Each show has an **Uplink** tab: your media servers as gx-style faceplates, with
 - **The front screen** shows the name, IP and free space (e.g. `2.68 TB free of 13.97 TB`) with a capacity bar that turns red under 10 % free.
 - **Hover a server** for Open / Link / Settings. Double-click opens its folder. **Settings** sets the model, which NIC to link through (Media by default), the share name, username (blank = guest) and password.
 - Passwords are kept in the Mac's Keychain or your Windows account, never in the show file. Servers come from the show's Rack, so adding one in either tab adds it to both.
-- **Your own logo** - Preferences → Uplink → **Choose Image…** replaces the disguise logo on every faceplate (PNG, JPG or SVG; a plain black or white background is removed for you). **Use Default** puts the disguise logo back. It's stored in your preferences on this computer, not in show files.
+- **Your own logo** - Preferences → Uplink → **Choose Image…** replaces the disguise logo on every faceplate (PNG, JPG or SVG; a plain black or white background is removed for you). **Use Default** puts the disguise logo back. **Logo size** (50–150 %) makes it bigger or smaller, for the default logo or your own. It's stored in your preferences on this computer, not in show files.
 - Mac: the share is mounted at `~/Trunk Tool Links/<server>` (no admin password needed). Windows: `%USERPROFILE%\Trunk Tool Links\<server>` is a folder link to `\\<ip>\<share>`.
 
 ### Preferences
