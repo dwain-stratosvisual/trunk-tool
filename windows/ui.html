@@ -306,7 +306,7 @@ details[open] summary:before{content:"\25BE  "}
 .ulbay:before,.ulbay:after{content:"";position:absolute;top:8px;bottom:8px;width:9px;border-radius:2px;
  background:radial-gradient(circle,#0a0a0b 1.6px,transparent 2.1px) center top/9px 12px repeat-y,linear-gradient(90deg,#4a4a4f,#8e8e93 45%,#4a4a4f)}
 .ulbay:before{left:7px}.ulbay:after{right:7px}
-.ulbay .free{flex:1;min-height:20px;border-radius:3px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 24px)}
+.ulbay .free{flex:1;min-height:0;border-radius:3px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 24px)}
 .ufp{position:relative;isolation:isolate;display:grid;grid-template-columns:calc(var(--k)*46px) 1fr calc(var(--k)*46px);height:calc(var(--k)*1000px/var(--r));border-radius:3px;background:#0c0c0e;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 4px rgba(0,0,0,.7)}
 .ufp-ear{position:relative;background:linear-gradient(90deg,#1c1c1f,#2a2a2e 55%,#18181b);box-shadow:inset -1px 0 0 rgba(0,0,0,.7)}
@@ -339,8 +339,8 @@ details[open] summary:before{content:"\25BE  "}
 .ufp.linked .ufp-tri path,.ufp.ready .ufp-tri path{stroke:#b6bfff;filter:drop-shadow(0 0 3px rgba(150,165,255,.9))}
 .ufp.c3 .ufp-tri{display:none}
 .ufp-txt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px}
-.ufp-lcd .nm{font-size:max(11px,calc(var(--k)*27px));font-weight:800;letter-spacing:.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6px rgba(255,255,255,.35)}
-.ufp-lcd .ip,.ufp-lcd .fr{font-size:max(9px,calc(var(--k)*15.5px));font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.ufp-lcd .nm{font-size:max(8px,calc(var(--k)*27px));font-weight:800;letter-spacing:.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6px rgba(255,255,255,.35)}
+.ufp-lcd .ip,.ufp-lcd .fr{font-size:max(6.5px,calc(var(--k)*15.5px));font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
 .ufp-lcd .cap{height:max(2px,calc(var(--k)*4px));margin-top:calc(var(--k)*4px);border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .4s}
 .ufp-lcd .cap i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5f5f7,#8fd3ff);transition:width .8s}
 .ufp.linked .ufp-lcd .cap{opacity:1}
@@ -357,7 +357,6 @@ details[open] summary:before{content:"\25BE  "}
 .ufp-io{display:flex;flex-direction:column;align-items:center;gap:calc(var(--k)*var(--p)*.12px)}
 .ufp-usb{display:flex;align-items:center;gap:calc(var(--k)*9px)}
 .ufp-usb u{width:calc(var(--k)*31px);height:calc(var(--k)*13px);border-radius:1px;background:#2f8ae8;box-shadow:inset 0 0 0 calc(var(--k)*1.5px) #c9d6e3,inset 0 calc(var(--k)*-4px) 0 #0b2f5c}
-.ufp.plus .ufp-usb u{background:#7d93b0;box-shadow:inset 0 0 0 calc(var(--k)*1.5px) #d1d1d6,inset 0 calc(var(--k)*-4px) 0 #20242a}
 .ufp-jack{width:calc(var(--k)*19px);height:calc(var(--k)*19px);border-radius:50%;background:radial-gradient(circle,#000 34%,#3a3a3e 38%,#8e8e93 52%,#2a2a2d 62%)}
 .ufp.plus .ufp-jack{display:none}
 .ufp-dot{width:calc(var(--k)*7px);height:calc(var(--k)*7px);border-radius:50%;background:#2a2a2e;box-shadow:inset 0 1px 1px #000;transition:background .3s,box-shadow .3s}
@@ -370,11 +369,11 @@ details[open] summary:before{content:"\25BE  "}
 .ufp.plus .ufp-mdl{font:800 max(7px,calc(var(--k)*17px))/1.05 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.2px;color:#f2f2f7}
 .ufp.plus .ufp-mdl small{display:block;font-size:.82em;font-weight:500;color:#c7c7cc}
 .ufp-logo{flex:none;height:calc(var(--k)*var(--p)*.5px);width:auto}
-.ufp-logo rect{fill:#333338;transition:fill .5s,filter .5s}
-.ufp.ready .ufp-logo rect{fill:#8e8e93}
-.ufp.linked .ufp-logo rect{fill:#fff;filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(160,215,255,.8))}
-.ufp.stale .ufp-logo rect{fill:#ff9f0a;filter:drop-shadow(0 0 4px rgba(255,159,10,.8));animation:ulblink 1s steps(2) infinite}
-.ufp.failed .ufp-logo rect{fill:#ff453a}
+.ufp-logo path{fill:#333338;transition:fill .5s,filter .5s}
+.ufp.ready .ufp-logo path{fill:#8e8e93}
+.ufp.linked .ufp-logo path{fill:#fff;filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(160,215,255,.8))}
+.ufp.stale .ufp-logo path{fill:#ff9f0a;filter:drop-shadow(0 0 4px rgba(255,159,10,.8));animation:ulblink 1s steps(2) infinite}
+.ufp.failed .ufp-logo path{fill:#ff453a}
 .ufp.linked .ufp-act.act{animation:ulact .3s ease-out}
 @keyframes ulact{0%{background:#e5f4ff;box-shadow:0 0 8px #e5f4ff}100%{}}
 .ufp.boot .ufp-logo{animation:ulboot 1.5s linear}
@@ -393,6 +392,10 @@ details[open] summary:before{content:"\25BE  "}
 .ufp-tag{position:absolute;z-index:3;top:9px;left:calc(var(--k)*40px + 6px);font:700 10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.4);padding:4px 7px;border-radius:5px;background:rgba(0,0,0,.55)}
 .ufp.linked .ufp-tag{color:#8fd3ff}
 .ufp.stale .ufp-tag{color:#ffb340}.ufp.failed .ufp-tag{color:#ff6961}
+/* small faceplates when the whole case is squeezed into the window */
+.ulrack.tiny .ufp-tag,.ulrack.tiny .ufp-screw,.ulrack.tiny .ufp-tri,.ulrack.tiny .ufp-lcd .ip,.ulrack.tiny .ufp-lcd .cap,.ulrack.tiny .ufp-jack{display:none}
+.ulrack.tiny .ufp-tools{top:3px;right:calc(var(--k)*46px + 3px)}.ulrack.tiny .ufp-tools button{padding:2px 6px;font-size:10px}
+.ulrack.tiny .ufp-lcd{padding:2px 6px}
 .ul-hist{margin-top:14px}
 .ul-hist .row{font-size:12.5px;min-height:36px;padding:7px 16px}
 .ul-hist time{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--dim);flex:none;width:68px}
@@ -1451,7 +1454,7 @@ var UL = {
   start: function () { UL.stop(); UL.on = true; UL.tick(); UL.timer = setInterval(UL.tick, UL.cfg().interval * 1000); updateUplink(); },
   stop: function () { clearInterval(UL.timer); UL.on = false; updateUplink(); }
 };
-var D3LOGO = '<svg class="ufp-logo" viewBox="0 0 30 40"><rect x="0" y="1" width="6" height="38" rx="1.5"/><rect x="8" y="6" width="6" height="28" rx="1.5"/><rect x="16" y="11" width="6" height="18" rx="1.5"/><rect x="24" y="16" width="5" height="8" rx="1.5"/></svg>';
+var D3LOGO = '<svg class="ufp-logo" viewBox="0 0 34 40"><path d="M0 0L6 3.53V36.47L0 40Z"/><path d="M11 6.47L17 10V30L11 33.53Z"/><path d="M22 12.94L34 20L22 27.06Z"/></svg>';
 var D3TRI = '<svg class="ufp-tri" viewBox="0 0 64 64"><path d="M6 33 L55 6 L50 58 Z M6 33 L36 34 L55 6 M36 34 L50 58"/></svg>';
 function ulFace(s, cols) {
   var lk = lookOf(s.dev), plus = lk === 'gx3p', model = lk ? LOOKS[lk].replace('disguise ', '') : 'server';
@@ -1467,11 +1470,20 @@ function ulFace(s, cols) {
     '<span class="ufp-mdl">' + mdl + '</span>' + (lk ? D3LOGO : '') + '</div></div>' + ear;
   return f;
 }
+// size the faceplates so the whole case fits in the window (never wider than the page)
 function ulFit() {
   var rk = document.querySelector('#ulRack .ulrack'), bay = rk && rk.querySelector('.ulbay'); if (!bay) return;
-  var w = bay.clientWidth - 44; if (w > 0) rk.style.setProperty('--k', (w / 1092).toFixed(4));
+  rk.style.maxWidth = ''; rk.style.marginLeft = rk.style.marginRight = '';
+  var cols = rk.querySelectorAll('.ulbay').length, w = bay.clientWidth - 44; if (!(w > 0)) return;
+  var rows = Math.max.apply(null, Array.prototype.map.call(rk.querySelectorAll('.ulbay'), function (b) { return b.querySelectorAll('.ufp').length; }));
+  var r = parseFloat(getComputedStyle(rk).getPropertyValue('--r')) || 3.8, mn = document.querySelector('main'), mr = mn.getBoundingClientRect();
+  var top = rk.getBoundingClientRect().top - mr.top + mn.scrollTop, avail = mn.clientHeight - top - 30;
+  var kw = w / 1092, kh = (avail - 50 - rows * 3) / (rows * 1000 / r), k = Math.max(0.2, Math.min(kw, kh));
+  if (k < kw) { rk.style.maxWidth = Math.ceil(cols * (1092 * k + 44) + (cols - 1) * 11 + 22) + 'px'; rk.style.marginLeft = rk.style.marginRight = 'auto'; }
+  rk.style.setProperty('--k', k.toFixed(4)); rk.classList.toggle('tiny', k * (parseFloat(getComputedStyle(rk).getPropertyValue('--p')) || 130) < 46);
 }
-if (window.ResizeObserver) new ResizeObserver(ulFit).observe($('ulRack')); else window.addEventListener('resize', ulFit);
+if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(ulFit); }).observe($('ulRack'));
+window.addEventListener('resize', ulFit);
 function renderUplink() {
   var box = $('ulRack'); if (!box || !cur()) return;
   var list = UL.servers(); UL.els = {}; box.innerHTML = '';
