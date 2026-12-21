@@ -9,7 +9,7 @@ ObjC.import('WebKit');
 var app = Application.currentApplication();
 app.includeStandardAdditions = true;
 
-var VERSION = '1.6.8';
+var VERSION = '1.6.9';
 var HOME = $.NSHomeDirectory().js;
 var DATA_DIR = HOME + '/Library/Application Support/TrunkTool';
 var SETTINGS = DATA_DIR + '/settings.json';
@@ -200,7 +200,7 @@ function linkRead(id) {
 function hexMask(h) { var m = parseInt(h, 16); return [24, 16, 8, 0].map(function (b) { return (m >>> b) & 255; }).join('.'); }
 function danteInfo(dev) {
   if (!/^en\d+$/.test(String(dev))) return { ok: false, error: 'Pick the Dante adapter.' };
-  var t = sh(SH_HELPERS + '\ns=$(svc_for_dev ' + q(dev) + '); echo "SVC:$s"; [ -n "$s" ] && networksetup -getinfo "$s"; echo "@@IF"; ifconfig ' + q(dev) + ' 2>/dev/null; echo "@@RT"; ipconfig getoption ' + q(dev) + ' router 2>/dev/null');
+  var t = sh(SH_HELPERS + '\ns=$(svc_for_dev ' + q(dev) + '); echo "SVC:$s"; [ -n "$s" ] && networksetup -getinfo "$s"; echo "@@IF"; ifconfig ' + q(dev) + ' 2>/dev/null; echo "@@RT"; ipconfig getoption ' + q(dev) + ' router 2>/dev/null; exit 0');   // no router (self-assigned) exits non-zero, which would throw away everything above
   var svc = (/^SVC:(.*)$/m.exec(t) || [])[1] || '', info = t.split('@@IF')[0], ifc = (t.split('@@IF')[1] || '').split('@@RT')[0], rt = (t.split('@@RT')[1] || '').trim();
   var inet = /inet (\d+\.\d+\.\d+\.\d+) netmask 0x([0-9a-f]+)/.exec(ifc);
   var sp = (/media: autoselect \(([^ <)]*)/.exec(ifc) || [])[1] || '';
