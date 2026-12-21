@@ -519,7 +519,7 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
    <select id="ulInterval" title="How often to check the servers"><option value="3">Every 3 s</option><option value="5">Every 5 s</option><option value="10">Every 10 s</option><option value="30">Every 30 s</option></select>
    <label class="switch" title="Auto Link: link servers as soon as they're reachable"><input type="checkbox" id="ulSwitch"><span></span></label>
   </div>
-  <div class="ul-actions"><button class="btn primary" id="ulLinkAll">Link All</button><button class="btn" id="ulUnlinkAll">Unlink All</button><button class="btn" id="ulCheck">Check Now</button><span style="flex:1"></span><select id="ulWide" title="How many bays side by side"><option value="1">Single</option><option value="2">Double wide</option><option value="3">Triple wide</option></select><button class="btn" id="ulFolder">Open Links Folder</button><button class="btn" id="ulAdd">+ Add Server</button></div>
+  <div class="ul-actions"><button class="btn primary" id="ulLinkAll">Link All</button><button class="btn" id="ulUnlinkAll">Unlink All</button><button class="btn" id="ulCheck">Check Now</button><span style="flex:1"></span><select id="ulNet" title="Which network every server is linked through"></select><select id="ulWide" title="How many bays side by side"><option value="1">Single</option><option value="2">Double wide</option><option value="3">Triple wide</option></select><button class="btn" id="ulFolder">Open Links Folder</button><button class="btn" id="ulAdd">+ Add Server</button></div>
   <div id="ulRack"></div>
   <div class="empty" id="ulEmpty" style="padding:34px 0 10px">No media servers in this show yet. Add one here or in the Rack tab.</div>
   <div class="hint">Each server's share is linked into its own folder in <b id="ulRoot">Trunk Tool Links</b>. With Auto Link on, servers link themselves the moment they're reachable - unplug the dock, plug it back in, and they light up again.</div>
@@ -818,16 +818,26 @@ var Logic = {
   },
   // ---- uplink ----
   safeKey: function (name) { return String(name || 'server').replace(/[^A-Za-z0-9 ._-]/g, '-').replace(/^[ .]+|[ .]+$/g, '').slice(0, 60) || 'server'; },
-  linkNic: function (d) {
-    var nics = (d.nics || []).filter(function (n) { return Logic.validIp(String(n.ip || '').trim()); }), want = d.link && d.link.nic;
-    return nics.filter(function (n) { return want && n.label === want; })[0] || nics.filter(function (n) { return /media/i.test(n.label || ''); })[0] || nics[0] || null;
+  // Which NIC Uplink links through: the server's own choice, then the show's, then Content, then Media, then the first with an IP
+  linkNic: function (d, show) {
+    var nics = (d.nics || []).filter(function (n) { return Logic.validIp(String(n.ip || '').trim()); });
+    var by = function (want) { want = String(want || '').trim().toLowerCase(); return want ? nics.filter(function (n) { return String(n.label || '').trim().toLowerCase() === want; })[0] : null; };
+    var re = function (r) { return nics.filter(function (n) { return r.test(n.label || ''); })[0]; };
+    return by(d.link && d.link.nic) || by(show && show.uplink && show.uplink.nic) || re(/content/i) || re(/media/i) || nics[0] || null;
+  },
+  linkNets: function (show) {   // networks the show's servers can be linked through, in the show's order
+    var seen = {}, out = [];
+    ((show.networks || []).map(function (n) { return n.label; })).concat([].concat.apply([], ((show.rack && show.rack.devices) || []).filter(function (d) { return d.type === 'server'; }).map(function (d) { return (d.nics || []).filter(function (n) { return Logic.validIp(String(n.ip || '').trim()); }).map(function (n) { return n.label; }); })))
+      .forEach(function (l) { var k = String(l || '').trim().toLowerCase(); if (k && !seen[k]) { seen[k] = 1; out.push(String(l).trim()); } });
+    var used = {}; ((show.rack && show.rack.devices) || []).forEach(function (d) { (d.nics || []).forEach(function (n) { if (Logic.validIp(String(n.ip || '').trim())) used[String(n.label || '').trim().toLowerCase()] = 1; }); });
+    return out.filter(function (l) { return used[l.toLowerCase()]; });
   },
   // The servers Uplink links: every media server in the show, with a unique folder name
   linkServers: function (show) {
     var used = {};
     return ((show.rack && show.rack.devices) || []).filter(function (d) { return d.type === 'server'; }).map(function (d) {
       var k = Logic.safeKey(d.name), base = k, i = 2; while (used[k.toLowerCase()]) k = base + ' ' + (i++); used[k.toLowerCase()] = 1;
-      var nic = Logic.linkNic(d), l = d.link || {};
+      var nic = Logic.linkNic(d, show), l = d.link || {};
       return { key: k, name: d.name || k, ip: nic ? String(nic.ip).trim() : '', nic: nic ? nic.label : '', share: String(l.share || 'd3 Projects').trim() || 'd3 Projects', user: String(l.user || '').trim(), auto: l.auto !== false, dev: d };
     });
   },
@@ -1773,7 +1783,7 @@ if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFram
 window.addEventListener('resize', ulFit);
 function renderUplink() {
   var box = $('ulRack'); if (!box || !cur()) return;
-  UL.renames();
+  UL.renames(); renderUlNet();
   var list = UL.servers(); UL.els = {}; box.innerHTML = '';
   $('ulEmpty').style.display = list.length ? 'none' : '';
   if (list.length) {
@@ -1839,7 +1849,7 @@ function editLink(s) {
   sheet(s.name, 'How Uplink connects to this server. The password is kept in your ' + (S.platform === 'mac' ? 'Mac\'s Keychain' : 'Windows account') + ', never in the show file.', [
     { label: 'Name', value: d.name || '' },
     { label: 'Model', options: looks, value: lookOf(d) || 'generic' },
-    { label: 'Link through', options: nics.length ? nics.map(function (n) { return { v: n.label, t: n.label + ' \u00b7 ' + n.ip }; }) : [{ v: '', t: 'Add an IP to this server in Rack first' }], value: s.nic },
+    { label: 'Link through', options: nics.length ? [{ v: '', t: 'Show default (' + (Logic.linkNic({ nics: d.nics }, cur().obj) || {}).label + ')' }].concat(nics.map(function (n) { return { v: n.label, t: n.label + ' \u00b7 ' + n.ip }; })) : [{ v: '', t: 'Add an IP to this server in Rack first' }], value: (d.link && d.link.nic) || '' },
     { label: 'Share', value: s.share, placeholder: 'd3 Projects' },
     { label: 'Username', value: s.user, placeholder: 'blank = guest' },
     { label: 'Password', type: 'password', placeholder: 'leave blank to keep the saved one' },
@@ -1857,6 +1867,23 @@ function editLink(s) {
 }
 $('ulSwitch').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { on: this.checked }); savePrefs(); if (this.checked) UL.start(); else UL.stop(); };
 $('ulInterval').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { interval: +this.value }); savePrefs(); if (UL.on) UL.start(); else updateUplink(); };
+function renderUlNet() {
+  var sel = $('ulNet'), show = cur() && cur().obj; if (!sel || !show) return;
+  var nets = Logic.linkNets(show), want = (show.uplink && show.uplink.nic) || '';
+  var auto = (Logic.linkNic({ nics: nets.map(function (l) { return { label: l, ip: '1.1.1.1' }; }) }, null) || {}).label;
+  sel.innerHTML = '<option value="">Link via ' + esc(auto || 'auto') + ' (auto)</option>' + nets.map(function (l) { return '<option value="' + esc(l) + '">Link via ' + esc(l) + '</option>'; }).join('');
+  sel.value = nets.some(function (l) { return l.toLowerCase() === want.toLowerCase(); }) ? nets.filter(function (l) { return l.toLowerCase() === want.toLowerCase(); })[0] : '';
+  sel.style.display = nets.length > 1 ? '' : 'none';
+}
+$('ulNet').onchange = function () {
+  var show = cur().obj, v = this.value, pinned = 0;
+  if (v) show.uplink = Object.assign({}, show.uplink || {}, { nic: v }); else if (show.uplink) delete show.uplink.nic;
+  ((show.rack && show.rack.devices) || []).forEach(function (d) { if (d.type === 'server' && d.link && d.link.nic) { delete d.link.nic; pinned++; } });   // one network for the whole show
+  rackEdit(); renderUplink();
+  var ln = UL.servers().filter(function (s) { var st = (UL.res[s.key] || {}).state; return st === 'linked' || st === 'stale'; });
+  toast('Servers link via ' + (v || 'the default network') + (pinned ? ' (' + pinned + ' server' + (pinned > 1 ? 's' : '') + ' moved)' : '') + ' - Save Show to keep it');
+  if (ln.length) UL.go('link', ln);
+};
 $('ulWide').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { bays: +this.value }); savePrefs(); setWide(); renderUplink(); };
 $('ulLinkAll').onclick = function () { UL.go('link'); };
 $('ulUnlinkAll').onclick = function () { sheet('Unlink every server?', 'The folders are disconnected. Nothing on the servers is touched.').then(function (ok) { if (ok) UL.go('unlink'); }); };

@@ -131,15 +131,18 @@ var LINK_SH = [
   'SZ() { W 6 /bin/df -k "$1" | awk \'NR==2 && $2 ~ /^[0-9]+$/ {print $2, $4}\'; }',
   // FIND ip share mp: where this share is already mounted, other than mp (an old server name, or Finder / Cmd-K)
   'FIND() { /sbin/mount | IP="$1" SH="$2" MP="$3" perl -ne \'next unless m{^//(?:[^@/]*@)?([^/ ]+)/(\\S+) on (.+) \\(smbfs}; ($h,$s,$p)=($1,$2,$3); $s=~s/%([0-9A-Fa-f]{2})/chr hex $1/ge; if (lc $h eq lc $ENV{IP} && lc $s eq lc $ENV{SH} && $p ne $ENV{MP}) { print "$p\\n"; exit }\'; }',
+  'HOST() { /sbin/mount | grep -F " on $1 (smbfs" | head -1 | sed -E \'s#^//([^@/]*@)?([^/]+)/.*#\\2#\'; }',   // which server a mount points at
   'ISKEY() { printf "%s\\n" "$KEYS" | grep -qxF "$1"; }',
   'one() {',
   '  key=$1 ip=$2 share=$3 user=$4 auto=$5 op=$6 mp="$ROOT/$1"',
   '  m=0; /sbin/mount | grep -qF " on $mp (smbfs" && m=1',
   '  r=0; T 3 /usr/bin/nc -z -G 2 "$ip" 445 >/dev/null 2>&1 && r=1',
+  // the server is now linked through another network (new IP): drop the old mount and link again
+  '  if [ $m = 1 ] && [ "$(HOST "$mp")" != "$ip" ]; then W 8 /sbin/umount "$mp" >/dev/null; /sbin/mount | grep -qF " on $mp (smbfs" && W 8 /usr/sbin/diskutil unmount force "$mp" >/dev/null; m=0; fi',
   // linked to a mount made elsewhere: only the shortcut is ours, never unmount someone else\'s mount
   '  if [ -L "$mp" ]; then',
   '    t=$(readlink "$mp")',
-  '    if [ "$op" != unlink ] && /sbin/mount | grep -qF " on $t (smbfs"; then',
+  '    if [ "$op" != unlink ] && /sbin/mount | grep -qF " on $t (smbfs" && [ "$(HOST "$t")" = "$ip" ]; then',
   '      [ $r = 0 ] && { P "$key" stale "" "" "mounted, but $ip is not answering on port 445"; return; }',
   '      sz=$(SZ "$mp"); if [ -n "$sz" ]; then set -- $sz; P "$key" linked "$2" "$1"; return; fi',
   '    fi',

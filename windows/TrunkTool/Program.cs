@@ -487,6 +487,16 @@ namespace TrunkTool
             if (d != null && d.TryGetValue("servers", out v) && v is System.Collections.IEnumerable e) foreach (var x in e) if (x is Dictionary<string, object> m) list.Add(m);
             var map = LoadMap();
             var keys = new HashSet<string>(list.Select(m => SafeKey(Str(m, "key"))), StringComparer.OrdinalIgnoreCase);
+            if (op == "link" || op == "poll")
+                foreach (var m in list)   // the server is now linked through another network (new IP): drop the old link so it's made again
+                {
+                    var k = SafeKey(Str(m, "key")); var p = Path.Combine(Root, k); string was;
+                    if (!IsLink(p)) continue;
+                    var known = map.TryGetValue(k, out was);
+                    if (known && was == Unc(m)) continue;
+                    try { RemoveDirectory(p); if (known) WNetCancelConnection2(was, 0, true); map.Remove(k); }
+                    catch (Exception ex) { Program.Log("uplink relink " + k + ": " + ex.Message); }
+                }
             foreach (var m in list)   // a renamed server: its old link folder moves to the new name
             {
                 var k = SafeKey(Str(m, "key")); var u = Unc(m); var link = Path.Combine(Root, k);

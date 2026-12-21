@@ -50,9 +50,10 @@ Each show has an **Uplink** tab: your media servers as gx-style faceplates, with
 
 - **Auto Link** - when on, every server links itself as soon as it's reachable. Unplug the dock and plug it back in: the servers come back on their own and the d3 logos light up again. A server that drops off shows **SERVER LOST** in amber.
 - **The front screen** shows the name, IP and free space (e.g. `2.68 TB free of 13.97 TB`) with a capacity bar that turns red under 10 % free.
-- **Hover a server** for Open / Link / Settings. Double-click opens its folder. **Settings** sets the model, which NIC to link through (Media by default), the share name, username (blank = guest) and password.
+- **Hover a server** for Open / Link / Settings. Double-click opens its folder. **Settings** sets the model, which NIC to link through (Show default unless you pick one), the share name, username (blank = guest) and password.
 - **Renaming a server** keeps it linked: the link moves to the folder with the new name. A share you already opened with Finder (Cmd-K) or Explorer is linked to instead of mounted twice.
 - Passwords are kept in the Mac's Keychain or your Windows account, never in the show file. Servers come from the show's Rack, so adding one in either tab adds it to both.
+- **Link via** (next to Single / Double wide) picks the network every server links through, saved in the show. Auto uses a network called **Content**, then **Media**. Changing it moves all servers over and relinks the linked ones on their new IPs; a single server can still be pinned to another network in its Settings.
 - **Your own logo** - Preferences → Uplink → **Choose Image…** replaces the disguise logo on every faceplate (PNG, JPG or SVG; a plain black or white background is removed for you). **Use Default** puts the disguise logo back. Sliders below it set **Logo size**, **Glow amount**, **Pulse depth**, **Pulse speed** and **Ripple delay**, and **Ripple pattern** picks how the pulse moves through the rack (Together, Top to bottom, One by one). **Reset All** puts them back. It's stored in your preferences on this computer, not in show files.
 - Mac: the share is mounted at `~/Trunk Tool Links/<server>` (no admin password needed). Windows: `%USERPROFILE%\Trunk Tool Links\<server>` is a folder link to `\\<ip>\<share>`.
 
