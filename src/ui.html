@@ -368,13 +368,13 @@ details[open] summary:before{content:"\25BE  "}
 .ufp-mdl sup{font-size:.6em;vertical-align:.55em;margin-left:1px}
 .ufp.plus .ufp-mdl{font:800 max(7px,calc(var(--k)*17px))/1.05 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.2px;color:#f2f2f7}
 .ufp.plus .ufp-mdl small{display:block;font-size:.82em;font-weight:500;color:#c7c7cc}
-.ufp-logo{flex:none;height:calc(var(--k)*var(--p)*.5px);width:auto;overflow:visible;transition:filter .6s;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.14))}
-.ufp-logo path{fill:#3c3c42;transition:fill .5s}
-.ufp.ready .ufp-logo{filter:drop-shadow(0 0 2px rgba(255,255,255,.35))}
+.ufp-logo{flex:none;height:calc(var(--k)*var(--p)*.6px);width:auto;overflow:visible;transition:filter .6s;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.14))}
+.ufp-logo path{fill:#3c3c42;transition:fill .5s;shape-rendering:geometricPrecision}
+.ufp.ready .ufp-logo{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.25))}
 .ufp.ready .ufp-logo path{fill:#c7c7cc}
 .ufp.linked .ufp-logo{animation:ulglow 3.2s ease-in-out infinite}
 .ufp.linked .ufp-logo path{fill:#fff}
-@keyframes ulglow{0%,100%{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.65)) drop-shadow(0 0 5px rgba(150,205,255,.28))}50%{filter:drop-shadow(0 0 2.5px rgba(255,255,255,.85)) drop-shadow(0 0 8px rgba(150,205,255,.45))}}
+@keyframes ulglow{0%,100%{filter:drop-shadow(0 0 1px rgba(255,255,255,.45)) drop-shadow(0 0 4px rgba(170,210,255,.18))}50%{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.6)) drop-shadow(0 0 6px rgba(170,210,255,.3))}}
 .ufp.stale .ufp-logo{filter:drop-shadow(0 0 2px rgba(255,159,10,.6)) drop-shadow(0 0 6px rgba(255,159,10,.25));animation:ulblink 1s steps(2) infinite}
 .ufp.stale .ufp-logo path{fill:#ff9f0a}
 .ufp.failed .ufp-logo{filter:drop-shadow(0 0 2px rgba(255,69,58,.55)) drop-shadow(0 0 6px rgba(255,69,58,.22))}
@@ -1459,7 +1459,7 @@ var UL = {
   start: function () { UL.stop(); UL.on = true; UL.tick(); UL.timer = setInterval(UL.tick, UL.cfg().interval * 1000); updateUplink(); },
   stop: function () { clearInterval(UL.timer); UL.on = false; updateUplink(); }
 };
-var D3LOGO = '<svg class="ufp-logo" viewBox="0 0 34 40"><path d="M0 0L6 3.53V36.47L0 40Z"/><path d="M11 6.47L17 10V30L11 33.53Z"/><path d="M22 12.94L34 20L22 27.06Z"/></svg>';
+var D3LOGO = '<svg class="ufp-logo" viewBox="0 0 44 69"><path d="M0 0L7 5.49V63.51L0 69Z"/><path d="M13 10.19L20 15.68V53.32L13 58.81Z"/><path d="M26 20.39L44 34.5L26 48.61Z"/></svg>';
 var D3TRI = '<svg class="ufp-tri" viewBox="0 0 64 64"><path d="M6 33 L55 6 L50 58 Z M6 33 L36 34 L55 6 M36 34 L50 58"/></svg>';
 function ulFace(s, cols) {
   var lk = lookOf(s.dev), plus = lk === 'gx3p', model = lk ? LOOKS[lk].replace('disguise ', '') : 'server';
