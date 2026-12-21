@@ -368,11 +368,16 @@ details[open] summary:before{content:"\25BE  "}
 .ufp-mdl sup{font-size:.6em;vertical-align:.55em;margin-left:1px}
 .ufp.plus .ufp-mdl{font:800 max(7px,calc(var(--k)*17px))/1.05 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.2px;color:#f2f2f7}
 .ufp.plus .ufp-mdl small{display:block;font-size:.82em;font-weight:500;color:#c7c7cc}
-.ufp-logo{flex:none;height:calc(var(--k)*var(--p)*.5px);width:auto}
-.ufp-logo path{fill:#333338;transition:fill .5s,filter .5s}
-.ufp.ready .ufp-logo path{fill:#8e8e93}
-.ufp.linked .ufp-logo path{fill:#fff;filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(160,215,255,.8))}
-.ufp.stale .ufp-logo path{fill:#ff9f0a;filter:drop-shadow(0 0 4px rgba(255,159,10,.8));animation:ulblink 1s steps(2) infinite}
+.ufp-logo{flex:none;height:calc(var(--k)*var(--p)*.5px);width:auto;overflow:visible;transition:filter .6s;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.14))}
+.ufp-logo path{fill:#3c3c42;transition:fill .5s}
+.ufp.ready .ufp-logo{filter:drop-shadow(0 0 2px rgba(255,255,255,.35))}
+.ufp.ready .ufp-logo path{fill:#c7c7cc}
+.ufp.linked .ufp-logo{animation:ulglow 3.2s ease-in-out infinite}
+.ufp.linked .ufp-logo path{fill:#fff}
+@keyframes ulglow{0%,100%{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.65)) drop-shadow(0 0 5px rgba(150,205,255,.28))}50%{filter:drop-shadow(0 0 2.5px rgba(255,255,255,.85)) drop-shadow(0 0 8px rgba(150,205,255,.45))}}
+.ufp.stale .ufp-logo{filter:drop-shadow(0 0 2px rgba(255,159,10,.6)) drop-shadow(0 0 6px rgba(255,159,10,.25));animation:ulblink 1s steps(2) infinite}
+.ufp.stale .ufp-logo path{fill:#ff9f0a}
+.ufp.failed .ufp-logo{filter:drop-shadow(0 0 2px rgba(255,69,58,.55)) drop-shadow(0 0 6px rgba(255,69,58,.22))}
 .ufp.failed .ufp-logo path{fill:#ff453a}
 .ufp.linked .ufp-act.act{animation:ulact .3s ease-out}
 @keyframes ulact{0%{background:#e5f4ff;box-shadow:0 0 8px #e5f4ff}100%{}}
