@@ -36,6 +36,8 @@ aside h3{margin:18px 18px 6px;font-size:11px;font-weight:600;color:var(--dim);le
 main{flex:1;overflow:auto;padding:26px 34px 30px}
 .wrap{max-width:760px;margin:0 auto;transition:max-width .25s}
 .wrap.wide{max-width:1060px}
+.wrap.wide.w2{max-width:1400px}.wrap.wide.w3{max-width:1760px}
+#ulWide{width:auto;min-width:0}
 .title{display:flex;align-items:baseline;gap:12px}
 #showName{font-size:26px;font-weight:700;letter-spacing:-.3px;border:none;background:transparent;padding:2px 6px;margin-left:-6px;border-radius:7px;width:100%;outline:none;-webkit-user-select:text;user-select:text}
 #showName:hover{background:rgba(127,127,127,.08)}
@@ -104,10 +106,10 @@ summary:before{content:"\25B8  "}
 details[open] summary:before{content:"\25BE  "}
 #log{margin-top:6px;background:var(--card);box-shadow:var(--shadow);border-radius:10px;padding:10px 14px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--dim);white-space:pre-wrap;max-height:180px;overflow:auto;-webkit-user-select:text;user-select:text}
 /* toast + sheet */
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:rgba(40,40,42,.92);color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;max-width:70%}
+#toast{position:fixed;z-index:1001;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:rgba(40,40,42,.92);color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;max-width:70%}
 #toast.show{opacity:1;transform:translateX(-50%)}
 #toast.err{background:rgba(200,30,30,.95)}
-.veil{position:fixed;inset:0;background:rgba(0,0,0,.25);display:none;align-items:flex-start;justify-content:center;padding-top:90px}
+.veil{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.25);display:none;align-items:flex-start;justify-content:center;padding-top:90px}
 .veil.show{display:flex}
 .sheet{background:var(--card);border-radius:14px;width:380px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
 .sheet h4{margin:0 0 4px;font-size:15px}
@@ -278,6 +280,7 @@ details[open] summary:before{content:"\25BE  "}
 .fp.u2 .fp-leds{gap:1px 10px}
 .fp.u2 .fl{line-height:11px}
 .look-d3.u2 .d3-brand{display:none}
+.d3-brand.up{text-transform:none;font-weight:800;font-size:11px;letter-spacing:.6px}.d3-brand.up small{font-size:9.5px;font-weight:500;color:rgba(255,255,255,.7);margin-left:3px}
 .look-d3.u2 .d3-panel{justify-content:center}
 .look-d3.u1 .d3-body{display:flex;align-items:center;padding:2px 8px}
 .look-d3.u1 .d3-brand,.look-d3.u1 .d3-btn,.look-d3.u1 .d3-lcd span,.look-d3.u1 .d3-mesh{display:none}
@@ -293,32 +296,52 @@ details[open] summary:before{content:"\25BE  "}
 .ulbar.on .ul-ico:after{content:"";position:absolute;inset:0;border-radius:11px;animation:ulping 2.2s infinite}
 @keyframes ulping{0%{box-shadow:0 0 0 0 rgba(10,132,255,.55)}100%{box-shadow:0 0 0 14px rgba(10,132,255,0)}}
 .ul-actions{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}
-.ulrack{position:relative;margin-top:14px;padding:16px 20px;border-radius:16px;background:linear-gradient(180deg,#141417,#0a0a0c);
- box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 14px 34px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:5px}
-.ulrack:before,.ulrack:after{content:"";position:absolute;top:10px;bottom:10px;width:8px;border-radius:3px;
- background:radial-gradient(circle,#050506 1.6px,transparent 2.1px) center top/8px 12px repeat-y,linear-gradient(90deg,#2c2c30,#4a4a4f,#2c2c30)}
-.ulrack:before{left:6px}.ulrack:after{right:6px}
-.ufp{position:relative;display:grid;grid-template-columns:30px 1fr 30px;height:178px;border-radius:5px;background:#1a1a1d;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(0,0,0,.7);transition:box-shadow .4s}
-.ufp-ear{display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:10px;background:linear-gradient(90deg,#252528,#3b3b40 50%,#252528)}
-.ufp-ear i{width:16px;height:9px;border-radius:5px;background:#050506;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.08)}
-.ufp-ear b{flex:1;width:9px;border-radius:3px;background:#0a0a0b;box-shadow:inset 0 1px 3px #000}
-.ufp-face{position:relative;overflow:hidden;background:#101012;cursor:default}
-.ufp-mesh{position:absolute;inset:0;background-color:#0f0f11;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath fill='%23303034' d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z'/%3E%3C/svg%3E");background-size:21px 36.75px;transition:filter .6s}
-.ufp-face:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.07),transparent 55%),linear-gradient(180deg,transparent 60%,rgba(0,0,0,.45))}
+/* uplink road case: 1-3 bays side by side; every faceplate size is design px x --k (face width / 1000) */
+.ulrack{--k:1;--r:3.8;--p:130;--lw:37%;--bw:33%;position:relative;margin-top:14px;padding:11px;border-radius:12px;display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:11px;
+ background:linear-gradient(135deg,#e5e5ea,#9a9aa0 22%,#d8d8dd 45%,#86868b 70%,#c7c7cc);box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+.ulrack.c2{--r:3;--p:150}.ulrack.c3{--r:2.6;--p:175;--lw:44%;--bw:40%}
+.ulrack .cb{position:absolute;width:24px;height:24px;border-radius:7px;background:radial-gradient(circle at 35% 30%,#f2f2f7,#8e8e93 55%,#48484a);box-shadow:0 2px 3px rgba(0,0,0,.45)}
+.ulbay{position:relative;min-width:0;padding:14px 22px;border-radius:4px;display:flex;flex-direction:column;gap:3px;
+ background:#111113 radial-gradient(rgba(255,255,255,.035) 1px,transparent 1.2px) 0 0/4px 4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 0 22px rgba(0,0,0,.9)}
+.ulbay:before,.ulbay:after{content:"";position:absolute;top:8px;bottom:8px;width:9px;border-radius:2px;
+ background:radial-gradient(circle,#0a0a0b 1.6px,transparent 2.1px) center top/9px 12px repeat-y,linear-gradient(90deg,#4a4a4f,#8e8e93 45%,#4a4a4f)}
+.ulbay:before{left:7px}.ulbay:after{right:7px}
+.ulbay .free{flex:1;min-height:20px;border-radius:3px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 24px)}
+.ufp{position:relative;isolation:isolate;display:grid;grid-template-columns:calc(var(--k)*46px) 1fr calc(var(--k)*46px);height:calc(var(--k)*1000px/var(--r));border-radius:3px;background:#0c0c0e;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 4px rgba(0,0,0,.7)}
+.ufp-ear{position:relative;background:linear-gradient(90deg,#1c1c1f,#2a2a2e 55%,#18181b);box-shadow:inset -1px 0 0 rgba(0,0,0,.7)}
+.ufp-ear:last-child{box-shadow:inset 1px 0 0 rgba(0,0,0,.7)}
+.ufp-ear i{position:absolute;left:28%;width:44%;height:calc(var(--k)*11px);border-radius:9px;background:#020203;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.07)}
+.ufp-ear i:nth-child(1){top:7%}.ufp-ear i:nth-child(2){bottom:7%}.ufp-ear i:nth-child(3){top:calc(50% - var(--k)*5px)}
+.ufp-ear b{position:absolute;z-index:4;top:20%;bottom:20%;width:calc(var(--k)*22px);border-radius:calc(var(--k)*7px);background:linear-gradient(90deg,#141416,#2c2c30 40%,#0e0e10);box-shadow:0 3px 6px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.1)}
+.ufp-ear:first-child b{left:calc(var(--k)*-6px)}.ufp-ear:last-child b{right:calc(var(--k)*-6px)}
+.ufp.plus .ufp-ear b{display:none}
+.ufp-face{position:relative;overflow:hidden;background:#0b0b0d;cursor:default}
+.ufp-mesh{position:absolute;inset:0;background-color:#060607;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath fill='%232c2c30' d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z'/%3E%3C/svg%3E");background-size:max(6px,calc(var(--k)*17px)) auto;transition:filter .6s}
+.ufp-face:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.06),transparent 55%),linear-gradient(180deg,transparent 55%,rgba(0,0,0,.5))}
 .ufp-face:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s;
- background:radial-gradient(60% 70% at 86% 100%,rgba(140,200,255,.20),transparent 70%),radial-gradient(40% 60% at 14% 100%,rgba(255,255,255,.07),transparent 70%)}
+ background:radial-gradient(45% 60% at 88% 100%,rgba(140,200,255,.16),transparent 70%),radial-gradient(35% 60% at 15% 100%,rgba(170,185,255,.10),transparent 70%)}
 .ufp.linked .ufp-face:after{opacity:1}
-.ufp-screw{position:absolute;z-index:2;top:20px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e5e5ea,#7c7c80 60%,#3a3a3c);box-shadow:0 1px 2px #000}
-.ufp-screw:after{content:"+";position:absolute;inset:0;font:700 11px/12px system-ui;text-align:center;color:#2c2c2e}
-.ufp-screw.l{left:16px}.ufp-screw.r{right:16px}
-.ufp-lcdbox{position:absolute;z-index:2;left:0;bottom:0;width:34%;min-width:250px;height:48%;padding:10px 12px;background:linear-gradient(180deg,#3d3d41,#2a2a2d);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-.ufp-lcd{position:relative;height:100%;border-radius:2px;background:#000;padding:6px 11px 5px;overflow:hidden;color:#f5f5f7;
- font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),inset 0 2px 8px rgba(0,0,0,1);display:flex;flex-direction:column;justify-content:center;gap:1px}
-.ufp-lcd:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
-.ufp-lcd .nm{font-size:19px;font-weight:800;letter-spacing:.5px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6px rgba(255,255,255,.35)}
-.ufp-lcd .ip,.ufp-lcd .fr{font-size:12.5px;font-weight:600;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
-.ufp-lcd .cap{height:3px;margin-top:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .4s}
+.ufp-screw{position:absolute;z-index:2;top:16%;width:calc(var(--k)*15px);height:calc(var(--k)*15px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a5a5f,#1c1c1f 70%);box-shadow:0 1px 2px #000}
+.ufp-screw:before,.ufp-screw:after{content:"";position:absolute;left:22%;right:22%;top:calc(50% - .5px);height:1px;background:#000}
+.ufp-screw:after{transform:rotate(90deg)}
+.ufp-screw.l{left:calc(var(--k)*14px)}.ufp-screw.r{right:calc(var(--k)*14px)}
+/* bottom-left plate with the front screen */
+.ufp-lcdbox{position:absolute;z-index:2;left:0;bottom:0;width:var(--lw);height:calc(var(--k)*var(--p)*1px);padding:calc(var(--k)*var(--p)*.13px) calc(var(--k)*20px);
+ background:linear-gradient(180deg,#19191c,#0e0e10);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset -1px 0 0 rgba(255,255,255,.04),0 -2px 6px rgba(0,0,0,.6);clip-path:polygon(0 0,calc(100% - var(--k)*10px) 0,100% calc(var(--k)*10px),100% 100%,0 100%)}
+.ufp-lcdbox .ps{position:absolute;width:calc(var(--k)*7px);height:calc(var(--k)*7px);border-radius:50%;background:#2c2c30;display:none}
+.ufp.plus .ufp-lcdbox .ps{display:block}
+.ufp-lcd{position:relative;height:100%;border-radius:2px;background:#010102;padding:calc(var(--k)*6px) calc(var(--k)*12px);overflow:hidden;color:#f5f5f7;display:flex;align-items:center;gap:calc(var(--k)*14px);
+ font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 2px 8px #000}
+.ufp-lcd:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+.ufp-tri{flex:none;width:calc(var(--k)*var(--p)*.38px);height:calc(var(--k)*var(--p)*.38px)}
+.ufp-tri path{fill:none;stroke:#4a4a54;stroke-width:3;stroke-linejoin:round;transition:stroke .5s,filter .5s}
+.ufp.linked .ufp-tri path,.ufp.ready .ufp-tri path{stroke:#b6bfff;filter:drop-shadow(0 0 3px rgba(150,165,255,.9))}
+.ufp.c3 .ufp-tri{display:none}
+.ufp-txt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.ufp-lcd .nm{font-size:max(11px,calc(var(--k)*27px));font-weight:800;letter-spacing:.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6px rgba(255,255,255,.35)}
+.ufp-lcd .ip,.ufp-lcd .fr{font-size:max(9px,calc(var(--k)*15.5px));font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.ufp-lcd .cap{height:max(2px,calc(var(--k)*4px));margin-top:calc(var(--k)*4px);border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .4s}
 .ufp-lcd .cap i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5f5f7,#8fd3ff);transition:width .8s}
 .ufp.linked .ufp-lcd .cap{opacity:1}
 .ufp.low .ufp-lcd .cap i{background:linear-gradient(90deg,#ff9f0a,#ff453a)}
@@ -326,37 +349,48 @@ details[open] summary:before{content:"\25BE  "}
 .ufp.offline .ufp-lcd .nm,.ufp.idle .ufp-lcd .nm{text-shadow:none}
 .ufp.stale .ufp-lcd .fr,.ufp.failed .ufp-lcd .fr{color:#ff6961}
 .ufp.busy .ufp-lcd .fr{animation:ulblink .9s steps(2) infinite}
+.ufp-lcd .ufp-act{position:absolute;top:calc(var(--k)*7px);right:calc(var(--k)*8px);width:max(3px,calc(var(--k)*6px));height:max(3px,calc(var(--k)*6px));border-radius:50%;background:transparent}
 @keyframes ulblink{50%{opacity:.25}}
-.ufp-badge{position:absolute;z-index:2;right:0;bottom:0;width:32%;min-width:250px;height:48%;display:flex;align-items:center;justify-content:flex-end;gap:22px;padding:0 24px;
- background:linear-gradient(180deg,#6a6a70,#48484d 45%,#323236);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-.ufp-ctl{display:flex;flex-direction:column;align-items:center;gap:9px}
-.ufp-pw{width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2c2c2e,#0a0a0b);box-shadow:0 0 0 2px #1c1c1e,0 0 0 3px #8e8e93;transition:box-shadow .4s}
-.ufp.linked .ufp-pw{box-shadow:0 0 0 2px #1c1c1e,0 0 0 3px #64d2ff,0 0 10px rgba(100,210,255,.8)}
-.ufp-leds{display:flex;gap:9px}
-.ufp-leds i{width:17px;height:5px;border-radius:2px;background:#1b2836;box-shadow:inset 0 1px 1px rgba(0,0,0,.6);transition:background .3s,box-shadow .3s}
-.ufp.linked .ufp-leds i{background:#3fa9ff;box-shadow:0 0 6px #3fa9ff,0 0 12px rgba(63,169,255,.5)}
-.ufp.linked .ufp-leds i.act{animation:ulact .25s ease-out}
-@keyframes ulact{0%{background:#e5f4ff;box-shadow:0 0 10px #e5f4ff}100%{}}
-.ufp.stale .ufp-leds i{background:#ff9f0a;box-shadow:0 0 6px #ff9f0a;animation:ulblink 1s steps(2) infinite}
-.ufp.failed .ufp-leds i{background:#ff453a;box-shadow:0 0 6px #ff453a}
-.ufp.ready .ufp-leds i:first-child{background:#3fa9ff;box-shadow:0 0 6px #3fa9ff}
-.ufp-mdl{font:400 18px/1 -apple-system,"Segoe UI",system-ui,sans-serif;color:#b0b0b5;letter-spacing:.3px;text-shadow:0 1px 0 rgba(0,0,0,.4)}
-.ufp-logo{width:30px;height:40px;flex:none}
-.ufp-logo rect{fill:#2a2a2d;transition:fill .5s,filter .5s}
-.ufp.linked .ufp-logo rect{fill:#fff;filter:drop-shadow(0 0 4px rgba(255,255,255,.95)) drop-shadow(0 0 12px rgba(160,215,255,.8))}
+/* bottom-right plate: ports, model and the disguise logo */
+.ufp-badge{position:absolute;z-index:2;right:0;bottom:0;width:var(--bw);height:calc(var(--k)*var(--p)*1px);display:flex;align-items:center;gap:calc(var(--k)*16px);padding:0 calc(var(--k)*22px) 0 calc(var(--k)*26px);
+ background:linear-gradient(180deg,#1a1a1d,#0e0e10);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 1px 0 0 rgba(255,255,255,.04),0 -2px 6px rgba(0,0,0,.6);clip-path:polygon(calc(var(--k)*10px) 0,100% 0,100% 100%,0 100%,0 calc(var(--k)*10px))}
+.ufp-io{display:flex;flex-direction:column;align-items:center;gap:calc(var(--k)*var(--p)*.12px)}
+.ufp-usb{display:flex;align-items:center;gap:calc(var(--k)*9px)}
+.ufp-usb u{width:calc(var(--k)*31px);height:calc(var(--k)*13px);border-radius:1px;background:#2f8ae8;box-shadow:inset 0 0 0 calc(var(--k)*1.5px) #c9d6e3,inset 0 calc(var(--k)*-4px) 0 #0b2f5c}
+.ufp.plus .ufp-usb u{background:#7d93b0;box-shadow:inset 0 0 0 calc(var(--k)*1.5px) #d1d1d6,inset 0 calc(var(--k)*-4px) 0 #20242a}
+.ufp-jack{width:calc(var(--k)*19px);height:calc(var(--k)*19px);border-radius:50%;background:radial-gradient(circle,#000 34%,#3a3a3e 38%,#8e8e93 52%,#2a2a2d 62%)}
+.ufp.plus .ufp-jack{display:none}
+.ufp-dot{width:calc(var(--k)*7px);height:calc(var(--k)*7px);border-radius:50%;background:#2a2a2e;box-shadow:inset 0 1px 1px #000;transition:background .3s,box-shadow .3s}
+.ufp.std .ufp-dot{display:none}
+.ufp.linked .ufp-dot{background:#3fa9ff;box-shadow:0 0 5px #3fa9ff}
+.ufp.stale .ufp-dot{background:#ff9f0a;box-shadow:0 0 5px #ff9f0a;animation:ulblink 1s steps(2) infinite}
+.ufp.failed .ufp-dot{background:#ff453a;box-shadow:0 0 5px #ff453a}
+.ufp-mdl{margin-left:auto;text-align:right;white-space:nowrap;color:#d1d1d6;font:300 max(8px,calc(var(--k)*24px))/1 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.3px}
+.ufp-mdl sup{font-size:.6em;vertical-align:.55em;margin-left:1px}
+.ufp.plus .ufp-mdl{font:800 max(7px,calc(var(--k)*17px))/1.05 -apple-system,"Segoe UI",system-ui,sans-serif;letter-spacing:.2px;color:#f2f2f7}
+.ufp.plus .ufp-mdl small{display:block;font-size:.82em;font-weight:500;color:#c7c7cc}
+.ufp-logo{flex:none;height:calc(var(--k)*var(--p)*.5px);width:auto}
+.ufp-logo rect{fill:#333338;transition:fill .5s,filter .5s}
+.ufp.ready .ufp-logo rect{fill:#8e8e93}
+.ufp.linked .ufp-logo rect{fill:#fff;filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(160,215,255,.8))}
+.ufp.stale .ufp-logo rect{fill:#ff9f0a;filter:drop-shadow(0 0 4px rgba(255,159,10,.8));animation:ulblink 1s steps(2) infinite}
+.ufp.failed .ufp-logo rect{fill:#ff453a}
+.ufp.linked .ufp-act.act{animation:ulact .3s ease-out}
+@keyframes ulact{0%{background:#e5f4ff;box-shadow:0 0 8px #e5f4ff}100%{}}
 .ufp.boot .ufp-logo{animation:ulboot 1.5s linear}
 .ufp.boot .ufp-lcd{animation:ullcd 1.5s ease-out}
 .ufp.boot .ufp-mesh{animation:ulmesh 1.5s ease-out}
 @keyframes ulboot{0%,12%{opacity:0}14%{opacity:1}18%{opacity:.1}24%{opacity:.9}28%{opacity:.2}40%,100%{opacity:1}}
 @keyframes ullcd{0%{filter:brightness(3) contrast(.4)}20%{filter:brightness(.3)}35%{filter:brightness(1.6)}100%{filter:none}}
 @keyframes ulmesh{0%{filter:brightness(1)}30%{filter:brightness(1.9)}100%{filter:brightness(1)}}
-.ufp.linked{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(0,0,0,.7),0 0 0 1px rgba(100,210,255,.18)}
-.ufp-tools{position:absolute;z-index:3;top:12px;right:44px;display:flex;gap:6px;opacity:0;transform:translateY(-4px);transition:.2s}
+.ufp.linked{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(0,0,0,.7),0 0 0 1px rgba(100,210,255,.22)}
+.ufp-tools{position:absolute;z-index:3;top:9px;right:calc(var(--k)*40px + 6px);display:flex;gap:5px;opacity:0;transform:translateY(-4px);transition:.2s}
 .ufp:hover .ufp-tools{opacity:1;transform:none}
-.ufp-tools button{border:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;color:#fff;background:rgba(40,40,44,.82);box-shadow:0 0 0 .5px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ufp-tools button{border:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;color:#fff;background:rgba(40,40,44,.85);box-shadow:0 0 0 .5px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ufp.c3 .ufp-tools button{padding:4px 8px;font-size:11px}
 .ufp-tools button:hover{background:rgba(10,132,255,.9)}
 .ufp-tools button:disabled{opacity:.4}
-.ufp-tag{position:absolute;z-index:3;top:12px;left:42px;font:700 10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.4);padding:4px 7px;border-radius:5px;background:rgba(0,0,0,.45)}
+.ufp-tag{position:absolute;z-index:3;top:9px;left:calc(var(--k)*40px + 6px);font:700 10px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.4);padding:4px 7px;border-radius:5px;background:rgba(0,0,0,.55)}
 .ufp.linked .ufp-tag{color:#8fd3ff}
 .ufp.stale .ufp-tag{color:#ffb340}.ufp.failed .ufp-tag{color:#ff6961}
 .ul-hist{margin-top:14px}
@@ -458,7 +492,7 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
    <select id="ulInterval" title="How often to check the servers"><option value="3">Every 3 s</option><option value="5">Every 5 s</option><option value="10">Every 10 s</option><option value="30">Every 30 s</option></select>
    <label class="switch" title="Auto Link: link servers as soon as they're reachable"><input type="checkbox" id="ulSwitch"><span></span></label>
   </div>
-  <div class="ul-actions"><button class="btn primary" id="ulLinkAll">Link All</button><button class="btn" id="ulUnlinkAll">Unlink All</button><button class="btn" id="ulCheck">Check Now</button><span style="flex:1"></span><button class="btn" id="ulFolder">Open Links Folder</button><button class="btn" id="ulAdd">+ Add Server</button></div>
+  <div class="ul-actions"><button class="btn primary" id="ulLinkAll">Link All</button><button class="btn" id="ulUnlinkAll">Unlink All</button><button class="btn" id="ulCheck">Check Now</button><span style="flex:1"></span><select id="ulWide" title="How many bays side by side"><option value="1">Single</option><option value="2">Double wide</option><option value="3">Triple wide</option></select><button class="btn" id="ulFolder">Open Links Folder</button><button class="btn" id="ulAdd">+ Add Server</button></div>
   <div id="ulRack"></div>
   <div class="empty" id="ulEmpty" style="padding:34px 0 10px">No media servers in this show yet. Add one here or in the Rack tab.</div>
   <div class="hint">Each server's share is linked into its own folder in <b id="ulRoot">Trunk Tool Links</b>. With Auto Link on, servers link themselves the moment they're reachable - unplug the dock, plug it back in, and they light up again.</div>
@@ -481,7 +515,7 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.3px;margin:2px 0}
     <button data-v="rack"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="2" width="18" height="20" rx="2"/><path d="M7 7h10M7 12h10M7 17h10"/></svg>Rack</button>
    </div>
    <span style="flex:1"></span>
-   <span id="caseCfg"><select id="caseUnits" title="Case height"></select><select id="caseBays" title="Case width"><option value="1">Single</option><option value="2">Double wide</option></select></span>
+   <span id="caseCfg"><select id="caseUnits" title="Case height"></select><select id="caseBays" title="Case width"><option value="1">Single</option><option value="2">Double wide</option><option value="3">Triple wide</option></select></span>
   </div>
   <div id="devices"></div>
   <div class="empty" id="rackEmpty" style="padding:34px 0 10px">No devices yet. Add the media servers, routers and processors in this rack.</div>
@@ -991,12 +1025,16 @@ function serverNics() {
   return labels.map(function (l) { return { label: l, ip: '' }; });
 }
 var UH = 24;
-var LOOKS = { generic: 'Generic server', gx3p: 'disguise gx 3+', gx3: 'disguise gx 3', gx2c: 'disguise gx 2c', gx2: 'disguise gx 2', vx4: 'disguise vx 4', vx2: 'disguise vx 2', rx: 'disguise rx II', solo: 'disguise solo' };
+var LOOKS = { generic: 'Generic server', gx3p: 'disguise gx 3+', gx3: 'disguise gx 3', gx2c: 'disguise gx 2c', gx2: 'disguise gx 2', vx4: 'disguise vx 4', vx2: 'disguise vx 2', vx2p: 'disguise vx 2+', rx: 'disguise rx II', solo: 'disguise solo' };
 function lookOf(d) { return d.type === 'server' && LOOKS[d.look] && d.look !== 'generic' ? d.look : ''; }
 function typeName(d) { var lk = lookOf(d); return lk ? LOOKS[lk] : (DEVTYPES[d.type] || DEVTYPES.other).name; }
 function rackView() { var m = prefs() && prefs().monitor; return (m && m.view) || 'list'; }
-function caseCfg() { var r = (cur() && cur().obj.rack) || {}; return { units: parseInt(r.units, 10) || 28, bays: +r.bays === 1 ? 1 : 2 }; }
-function setWide() { $('page').classList.toggle('wide', S.page === 'show' && ((S.tab === 'rack' && rackView() !== 'list') || S.tab === 'uplink')); }
+function caseCfg() { var r = (cur() && cur().obj.rack) || {}; return { units: parseInt(r.units, 10) || 28, bays: [1, 2, 3].indexOf(+r.bays) >= 0 ? +r.bays : 2 }; }
+function setWide() {
+  var pg = $('page'), ul = S.page === 'show' && S.tab === 'uplink' && typeof UL !== 'undefined', b = ul ? UL.cfg().bays : 1;
+  pg.classList.toggle('wide', S.page === 'show' && ((S.tab === 'rack' && rackView() !== 'list') || ul));
+  pg.classList.toggle('w2', b === 2); pg.classList.toggle('w3', b === 3);
+}
 function renderRack() {
   Mon.cv = []; Mon.devEls = [];
   var list = devs(), v = rackView(), box = $('devices');
@@ -1084,7 +1122,7 @@ function faceplate(d) {
   var f = document.createElement('div'); f.className = 'fp t-' + type + (lk ? ' look-d3' : '') + (ru === 1 ? ' u1' : ru === 2 ? ' u2' : '');
   f.title = (d.name || 'Device') + ' \u00b7 ' + typeName(d) + ' \u00b7 ' + ru + 'U \u00b7 drag to move, click to edit';
   if (lk) {
-    f.innerHTML = '<i class="ear"></i><div class="d3-body"><div class="d3-panel"><div class="d3-brand">disguise</div><div class="d3-row"><div class="d3-lcd"><b>' + esc(d.name || 'Device') + '</b><span></span></div><div class="d3-btn"></div></div></div><div class="d3-mesh"></div><div class="fp-leds"></div></div><i class="ear"></i>';
+    f.innerHTML = '<i class="ear"></i><div class="d3-body"><div class="d3-panel">' + (lk === 'gx3p' ? '<div class="d3-brand up">DISGUISE <small>GX 3+</small></div>' : '<div class="d3-brand">disguise</div>') + '<div class="d3-row"><div class="d3-lcd"><b>' + esc(d.name || 'Device') + '</b><span></span></div><div class="d3-btn"></div></div></div><div class="d3-mesh"></div><div class="fp-leds"></div></div><i class="ear"></i>';
     lcd = f.querySelector('.d3-lcd span');
   } else f.innerHTML = '<i class="ear"></i><div class="fp-body"><div class="fp-id"><b>' + esc(d.name || 'Device') + '</b><span>' + esc(typeName(d)) + '</span></div><div class="fp-vent"></div><div class="fp-leds"></div></div><i class="ear"></i>';
   var leds = f.querySelector('.fp-leds');
@@ -1101,7 +1139,7 @@ function faceplate(d) {
 function renderCase(list) {
   var cfg = caseCfg(); Logic.autoPlace(list, cfg);
   var cs = document.createElement('div'); cs.className = 'case';
-  cs.innerHTML = '<i class="cb" style="left:-5px"></i><i class="cb" style="right:-5px"></i><div class="case-top"><span>' + esc(cur().obj.show || '') + '</span><span>' + cfg.units + 'U' + (cfg.bays > 1 ? ' \u00b7 double wide' : '') + '</span></div><div class="bays"></div>';
+  cs.innerHTML = '<i class="cb" style="left:-5px"></i><i class="cb" style="right:-5px"></i><div class="case-top"><span>' + esc(cur().obj.show || '') + '</span><span>' + cfg.units + 'U' + (cfg.bays > 1 ? (cfg.bays === 3 ? ' \u00b7 triple wide' : ' \u00b7 double wide') : '') + '</span></div><div class="bays"></div>';
   var bays = cs.querySelector('.bays'), H = cfg.units * UH;
   for (var b = 0; b < cfg.bays; b++) {
     var bay = document.createElement('div'); bay.className = 'bay';
@@ -1368,7 +1406,7 @@ document.addEventListener('keydown', function (e) { var k = (e.key || '').toLowe
 // ===================== uplink =====================
 var UL = {
   on: false, timer: 0, busy: 0, res: {}, hist: [], els: {}, root: '',
-  cfg: function () { var u = (prefs() && prefs().uplink) || {}; return { on: !!u.on, interval: +u.interval || 5 }; },
+  cfg: function () { var u = (prefs() && prefs().uplink) || {}; return { on: !!u.on, interval: +u.interval || 5, bays: [1, 2, 3].indexOf(+u.bays) >= 0 ? +u.bays : 1 }; },
   servers: function () { return cur() ? Logic.linkServers(cur().obj) : []; },
   payload: function (list) { return list.map(function (s) { return { key: s.key, ip: s.ip, share: s.share, user: s.user, auto: s.auto }; }); },
   // One round through the engine. Windows answers directly; the Mac runs it in the background and is read back.
@@ -1413,31 +1451,56 @@ var UL = {
   start: function () { UL.stop(); UL.on = true; UL.tick(); UL.timer = setInterval(UL.tick, UL.cfg().interval * 1000); updateUplink(); },
   stop: function () { clearInterval(UL.timer); UL.on = false; updateUplink(); }
 };
-var D3LOGO = '<svg class="ufp-logo" viewBox="0 0 30 40"><rect x="1" y="2" width="8" height="36" rx="4"/><rect x="12.5" y="9" width="7" height="22" rx="3.5"/><rect x="23" y="14" width="6" height="12" rx="3"/></svg>';
+var D3LOGO = '<svg class="ufp-logo" viewBox="0 0 30 40"><rect x="0" y="1" width="6" height="38" rx="1.5"/><rect x="8" y="6" width="6" height="28" rx="1.5"/><rect x="16" y="11" width="6" height="18" rx="1.5"/><rect x="24" y="16" width="5" height="8" rx="1.5"/></svg>';
+var D3TRI = '<svg class="ufp-tri" viewBox="0 0 64 64"><path d="M6 33 L55 6 L50 58 Z M6 33 L36 34 L55 6 M36 34 L50 58"/></svg>';
+function ulFace(s, cols) {
+  var lk = lookOf(s.dev), plus = lk === 'gx3p', model = lk ? LOOKS[lk].replace('disguise ', '') : 'server';
+  var mdl = plus ? 'DISGUISE<small>GX 3+</small>' : esc(model).replace(/\+$/, '<sup>+</sup>');
+  var f = document.createElement('div'); f.className = 'ufp idle';
+  f.setAttribute('data-look', (plus ? 'plus' : 'std') + (cols === 3 ? ' c3' : ''));
+  var ear = '<div class="ufp-ear"><i></i><i></i><i></i><b></b></div>';
+  f.innerHTML = ear + '<div class="ufp-face"><div class="ufp-mesh"></div><i class="ufp-screw l"></i><i class="ufp-screw r"></i>' +
+    '<span class="ufp-tag"></span><div class="ufp-tools"><button data-a="open">Open</button><button data-a="link">Link</button><button data-a="edit">Settings</button></div>' +
+    '<div class="ufp-lcdbox"><i class="ps" style="left:4%;top:9%"></i><i class="ps" style="right:4%;top:9%"></i><i class="ps" style="left:4%;bottom:9%"></i><i class="ps" style="right:4%;bottom:9%"></i>' +
+    '<div class="ufp-lcd">' + D3TRI + '<div class="ufp-txt"><div class="nm"></div><div class="ip"></div><div class="fr"></div><div class="cap"><i></i></div></div><i class="ufp-act"></i></div></div>' +
+    '<div class="ufp-badge"><div class="ufp-io"><i class="ufp-jack"></i><div class="ufp-usb"><i class="ufp-dot ufp-act"></i><u></u><u></u><i class="ufp-dot ufp-act"></i></div></div>' +
+    '<span class="ufp-mdl">' + mdl + '</span>' + (lk ? D3LOGO : '') + '</div></div>' + ear;
+  return f;
+}
+function ulFit() {
+  var rk = document.querySelector('#ulRack .ulrack'), bay = rk && rk.querySelector('.ulbay'); if (!bay) return;
+  var w = bay.clientWidth - 44; if (w > 0) rk.style.setProperty('--k', (w / 1092).toFixed(4));
+}
+if (window.ResizeObserver) new ResizeObserver(ulFit).observe($('ulRack')); else window.addEventListener('resize', ulFit);
 function renderUplink() {
   var box = $('ulRack'); if (!box || !cur()) return;
   var list = UL.servers(); UL.els = {}; box.innerHTML = '';
   $('ulEmpty').style.display = list.length ? 'none' : '';
   if (list.length) {
-    var rk = document.createElement('div'); rk.className = 'ulrack';
-    list.forEach(function (s) {
-      var lk = lookOf(s.dev), model = lk ? LOOKS[lk].replace('disguise ', '') : 'server';
-      var f = document.createElement('div'); f.className = 'ufp idle';
-      f.innerHTML = '<div class="ufp-ear"><i></i><b></b><i></i></div><div class="ufp-face"><div class="ufp-mesh"></div><i class="ufp-screw l"></i><i class="ufp-screw r"></i>' +
-        '<span class="ufp-tag"></span><div class="ufp-tools"><button data-a="open">Open</button><button data-a="link">Link</button><button data-a="edit">Settings</button></div>' +
-        '<div class="ufp-lcdbox"><div class="ufp-lcd"><div class="nm"></div><div class="ip"></div><div class="fr"></div><div class="cap"><i></i></div></div></div>' +
-        '<div class="ufp-badge"><div class="ufp-ctl"><div class="ufp-pw"></div><div class="ufp-leds"><i></i><i></i></div></div><span class="ufp-mdl">' + esc(model) + '</span>' + D3LOGO + '</div></div><div class="ufp-ear"><i></i><b></b><i></i></div>';
-      f.querySelector('.nm').textContent = s.name.toUpperCase();
-      f.querySelector('.ip').textContent = s.ip || 'no IP - set one in Rack';
-      f.title = s.name + ' \u00b7 \\\\' + (s.ip || '?') + '\\' + s.share + (s.nic ? ' (' + s.nic + ' NIC)' : '') + ' \u00b7 double-click to open';
-      f.querySelector('[data-a=open]').onclick = function (e) { e.stopPropagation(); call('linkOpen', { key: s.key }); };
-      f.querySelector('[data-a=link]').onclick = function (e) { e.stopPropagation(); var st = (UL.res[s.key] || {}).state; UL.go(st === 'linked' || st === 'stale' ? 'unlink' : 'link', [s]); };
-      f.querySelector('[data-a=edit]').onclick = function (e) { e.stopPropagation(); editLink(s); };
-      f.ondblclick = function () { if ((UL.res[s.key] || {}).state === 'linked') call('linkOpen', { key: s.key }); else UL.go('link', [s]); };
-      UL.els[s.key] = { el: f, s: s, fr: f.querySelector('.fr'), cap: f.querySelector('.cap i'), tag: f.querySelector('.ufp-tag'), link: f.querySelector('[data-a=link]'), open: f.querySelector('[data-a=open]'), leds: f.querySelectorAll('.ufp-leds i') };
-      rk.appendChild(f);
-    });
-    box.appendChild(rk);
+    var cols = UL.cfg().bays;
+    // top to bottom in Rack order, then split into bays like the road case
+    var order = list.map(function (s, i) { var d = s.dev; return { s: s, k: +d.u >= 1 ? (+d.bay || 0) * 1000 + (+d.u) : 1e6 + i }; }).sort(function (a, b) { return a.k - b.k; }).map(function (x) { return x.s; });
+    var per = Math.ceil(order.length / cols);
+    var rk = document.createElement('div'); rk.className = 'ulrack c' + cols; rk.style.setProperty('--cols', cols);
+    rk.innerHTML = '<i class="cb" style="left:-6px;top:-6px"></i><i class="cb" style="right:-6px;top:-6px"></i><i class="cb" style="left:-6px;bottom:-6px"></i><i class="cb" style="right:-6px;bottom:-6px"></i>';
+    for (var c = 0; c < cols; c++) {
+      var bay = document.createElement('div'); bay.className = 'ulbay';
+      order.slice(c * per, (c + 1) * per).forEach(function (s) {
+        var f = ulFace(s, cols);
+        f.querySelector('.nm').textContent = s.name.toUpperCase();
+        f.querySelector('.ip').textContent = s.ip || 'no IP - set one in Rack';
+        f.title = s.name + ' \u00b7 \\\\' + (s.ip || '?') + '\\' + s.share + (s.nic ? ' (' + s.nic + ' NIC)' : '') + ' \u00b7 double-click to open';
+        f.querySelector('[data-a=open]').onclick = function (e) { e.stopPropagation(); call('linkOpen', { key: s.key }); };
+        f.querySelector('[data-a=link]').onclick = function (e) { e.stopPropagation(); var st = (UL.res[s.key] || {}).state; UL.go(st === 'linked' || st === 'stale' ? 'unlink' : 'link', [s]); };
+        f.querySelector('[data-a=edit]').onclick = function (e) { e.stopPropagation(); editLink(s); };
+        f.ondblclick = function () { if ((UL.res[s.key] || {}).state === 'linked') call('linkOpen', { key: s.key }); else UL.go('link', [s]); };
+        UL.els[s.key] = { el: f, s: s, fr: f.querySelector('.fr'), cap: f.querySelector('.cap i'), tag: f.querySelector('.ufp-tag'), link: f.querySelector('[data-a=link]'), open: f.querySelector('[data-a=open]'), leds: f.querySelectorAll('.ufp-act') };
+        bay.appendChild(f);
+      });
+      bay.appendChild(document.createElement('div')).className = 'free';
+      rk.appendChild(bay);
+    }
+    box.appendChild(rk); ulFit();
   }
   if (UL.root) $('ulRoot').textContent = UL.root;
   renderUlHist(); updateUplink();
@@ -1448,7 +1511,7 @@ function updateUplink(act) {
     var r = UL.res[s.key] || {}, st = !s.ip ? 'offline' : (r.state || 'idle'); if (st === 'linked') linked++; if (st === 'stale' || st === 'failed') lost++;
     var e = UL.els[s.key]; if (!e) return;
     var low = st === 'linked' && r.total && r.free / r.total < 0.1;
-    e.el.className = 'ufp ' + st + (low ? ' low' : '') + (e.el.classList.contains('boot') ? ' boot' : '');
+    e.el.className = 'ufp ' + e.el.getAttribute('data-look') + ' ' + st + (low ? ' low' : '') + (e.el.classList.contains('boot') ? ' boot' : '');
     e.fr.textContent = st === 'linked' ? (r.free != null ? Logic.fmtSize(r.free) + ' free' + (r.total ? ' of ' + Logic.fmtSize(r.total) : '') : 'LINKED')
       : st === 'busy' ? 'LINKING\u2026' : st === 'stale' ? 'SERVER LOST' : st === 'failed' ? 'LINK FAILED' : st === 'ready' ? (UL.on ? 'READY \u00b7 AUTO OFF' : 'READY TO LINK') : st === 'offline' ? (s.ip ? 'NO ROUTE' : 'NO IP') : (UL.on ? 'SCANNING\u2026' : 'STANDBY');
     e.cap.style.width = st === 'linked' && r.total ? Math.max(2, Math.min(100, 100 * (1 - r.free / r.total))).toFixed(1) + '%' : '0';
@@ -1493,6 +1556,7 @@ function editLink(s) {
 }
 $('ulSwitch').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { on: this.checked }); savePrefs(); if (this.checked) UL.start(); else UL.stop(); };
 $('ulInterval').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { interval: +this.value }); savePrefs(); if (UL.on) UL.start(); else updateUplink(); };
+$('ulWide').onchange = function () { var pr = editPrefs(); pr.uplink = Object.assign({}, pr.uplink || {}, { bays: +this.value }); savePrefs(); setWide(); renderUplink(); };
 $('ulLinkAll').onclick = function () { UL.go('link'); };
 $('ulUnlinkAll').onclick = function () { sheet('Unlink every server?', 'The folders are disconnected. Nothing on the servers is touched.').then(function (ok) { if (ok) UL.go('unlink'); }); };
 $('ulCheck').onclick = function () { UL.go(UL.on ? 'poll' : 'status'); };
@@ -1633,7 +1697,7 @@ call('state').then(function (r) {
   renderAdapters(); selectShow(i);
   var mc = Mon.cfg(); $('monInterval').value = String(mc.interval); $('monWindow').value = String(mc.window);
   if (prefs() && prefs().monitor && prefs().monitor.on) { $('monSwitch').checked = true; Mon.start(); }
-  var uc = UL.cfg(); $('ulInterval').value = String(uc.interval);
+  var uc = UL.cfg(); $('ulInterval').value = String(uc.interval); $('ulWide').value = String(uc.bays);
   if (uc.on) { $('ulSwitch').checked = true; UL.start(); } else UL.go('status', null, true);
   log('Shows folder: ' + (r.showsDir || '') + (r.version ? '   \u00b7   Trunk Tool ' + r.version : ''));
 });
